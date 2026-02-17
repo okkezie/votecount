@@ -39,9 +39,13 @@ fastify.post('/submit', async (request, reply) => {
     }
 });
 // POST /vote - add vote on submission (validated, add to blockchain)
+// Now includes blockchain-level checks (via createVote):
+// - Submission must exist
+// - One vote max per (voterId, submissionId) pair
+// Errors (Zod or validation) return 400
 fastify.post('/vote', async (request, reply) => {
     try {
-        // Zod validation
+        // Zod validation (basic schema)
         const validated = types_1.VoteSchema.parse(request.body);
         const block = blockchain.createVote(validated);
         // transactions[0] always exists by design (one tx/block); ! for TS

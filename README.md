@@ -42,7 +42,7 @@ src/
 
 ## API Endpoints
 - `POST /submit` : Submit aggregated election result → validated → tx → mine block.
-- `POST /vote` : Vote (1 or -1) on a submission → tx → mine.
+- `POST /vote` : Vote (1 or -1) on a submission → tx → mine. **Validations**: submission must exist; one vote max per (voterId, submissionId).
 - `GET /results/:unit` : Get subs, votes, consensus for pollingUnitId.
 - `GET /chain` : Full blockchain.
 - `GET /validate` : Chain validity check.
@@ -77,7 +77,10 @@ curl -X POST http://localhost:3000/vote \
     "value": 1
   }'
 ```
-(Do multiple votes from different voters for consensus demo.)
+**Notes**: 
+- Dupe vote (same voterId + submissionId) or vote on non-existent submission → 400 error.
+- Different voters OK (enables consensus).
+- Example: use real ID from /submit.
 
 ### 3. Get results + consensus for unit
 ```bash
@@ -99,9 +102,10 @@ Returns: {"valid": true}
 
 ## Testing Notes
 - Each submit/vote triggers mining (lightweight PoW, quick for "000").
-- Consensus is simple majority by net votes; extendable.
+- New vote rules: dupe voter/sub → 400; non-existent sub → 400.
+- Consensus is simple majority by net votes (positive only); extendable.
 - Run multiple curls to build chain; check ./chain.json.
-- Zod ensures valid inputs; errors return 400.
+- Zod + blockchain validations; errors return 400.
 - For TS: `npm run dev`; errors handled gracefully.
 - Custom blockchain ensures tamper-evident local aggregation.
 

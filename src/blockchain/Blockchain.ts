@@ -75,7 +75,20 @@ export class Blockchain {
   }
 
   // Create and add a vote transaction
+  // Includes validations:
+  // - Submission must exist (prevent votes on invalid/non-existent IDs)
+  // - Voter can only vote once per submission (prevent dupes by (voterId, submissionId))
+  // Throws before mining to keep chain clean/valid
   public createVote(voteData: Omit<Vote, 'id' | 'votedAt'>): Block {
+    // Check submission exists
+    if (!this.hasSubmission(voteData.submissionId)) {
+      throw new Error(`Vote validation failed: submission ${voteData.submissionId} does not exist`);
+    }
+    // Check no prior vote from this voter on the sub
+    if (this.hasVoteFromVoter(voteData.voterId, voteData.submissionId)) {
+      throw new Error(`Vote validation failed: voter ${voteData.voterId} already voted on submission ${voteData.submissionId}`);
+    }
+
     const vote: Vote = {
       ...voteData,
       id: generateId(),
@@ -88,6 +101,36 @@ export class Blockchain {
   // Get full chain
   public getChain(): Block[] {
     return this.chain;
+  }
+
+  // Helper: check if submission exists in chain (by ID, for vote validation)
+  // Traverses blocks/txs (simple & efficient for local-only chain)
+  public hasSubmission(submissionId: string): boolean {
+    for (const block of this.chain) {
+      for (const tx of block.transactions) {
+        // Type guard narrows to Submission
+        if (tx.type === 'submission' && tx.data.id === submissionId) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // Helper: check if voter already voted on a submission (prevents dupes)
+  // Enforces: one vote per (voterId, submissionId) pair
+  public hasVoteFromVoter(voterId: string, submissionId: string): boolean {
+    for (const block of this.chain) {
+      for (const tx of block.transactions) {
+        // Type guard narrows to Vote
+        if (tx.type === 'vote' && 
+            tx.data.voterId === voterId && 
+            tx.data.submissionId === submissionId) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   // Get submissions and votes for a pollingUnitId + simple consensus

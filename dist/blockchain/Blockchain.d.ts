@@ -8,6 +8,8 @@ export declare class Blockchain {
     createSubmission(submissionData: Omit<Submission, 'id' | 'submittedAt'>): Block;
     createVote(voteData: Omit<Vote, 'id' | 'votedAt'>): Block;
     getChain(): Block[];
+    hasSubmission(submissionId: string): boolean;
+    hasVoteFromVoter(voterId: string, submissionId: string): boolean;
     getResultsForUnit(pollingUnitId: string): {
         submissions: Submission[];
         votes: Vote[];
