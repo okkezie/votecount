@@ -46,22 +46,24 @@ class Blockchain {
         return minedBlock;
     }
     // Create and add a submission transaction
-    // Updated per requirements:
+    // Updated per requirements + Submission structure:
+    // - Now supports stateId + office, partyVotes[] (party instead of candidate)
     // 1. Prevent same submitterId from submitting exact same content multiple times (dupe error).
     // 2. If another user already submitted exact same content, auto-upvote (value=1) that sub
     //    (using submitterId as voterId) instead of adding dupe sub. Else add new.
-    // Exact match: pollingUnitId + electionId + candidateVotes (sorted) + totals/invalid.
+    // Exact match: stateId + pollingUnitId + electionId + office + partyVotes (sorted) + totals/invalid.
     // Throws on own dupe or validation fail; returns vote/sub block otherwise.
     // Integrates with existing vote preventions (e.g. no dupe vote).
     createSubmission(submissionData) {
         // Split: content for matching, keep submitterId
+        // (TS Omit aligns with updated Submission interface incl. stateId/office/partyVotes)
         const { submitterId, ...contentData } = submissionData;
-        // Basic content validation (totals match)
-        const calculatedTotal = contentData.candidateVotes.reduce((sum, cv) => sum + cv.votes, 0) + contentData.invalidVotes;
+        // Basic content validation (totals match; uses partyVotes)
+        const calculatedTotal = contentData.partyVotes.reduce((sum, pv) => sum + pv.votes, 0) + contentData.invalidVotes;
         if (calculatedTotal !== contentData.totalVotes) {
             throw new Error('Submission validation failed: totalVotes mismatch');
         }
-        // Check for exact match by *any* user
+        // Check for exact match by *any* user (updated canonical includes stateId/office/partyVotes)
         const existing = this.findMatchingSubmission(contentData);
         if (existing) {
             if (existing.submitterId === submitterId) {
@@ -143,16 +145,21 @@ class Blockchain {
         return false;
     }
     // Helper: find existing submission with *exact same content* (for dedup/auto-upvote)
-    // Compares: pollingUnitId, electionId, candidateVotes (sorted for consistency), totals/invalid
+    // Compares: stateId, pollingUnitId, electionId, office, partyVotes (sorted), totals/invalid
     // Ignores id/submittedAt/submitterId. Returns match or null.
+    // Updated for new Submission fields (stateId/office + partyVotes/party).
     // Used in createSubmission to prevent dupes and trigger auto-upvote if other user matched.
-    findMatchingSubmission(submissionData) {
-        // Canonical JSON with sorted candidateVotes (robust to array order)
-        const sortedCandidates = [...submissionData.candidateVotes].sort((a, b) => a.candidate.localeCompare(b.candidate));
+    findMatchingSubmission(
+    // Omit updated to match new Submission (exclude id/submittedAt/submitterId)
+    submissionData) {
+        // Canonical JSON with sorted partyVotes (robust to array order)
+        const sortedParties = [...submissionData.partyVotes].sort((a, b) => a.party.localeCompare(b.party));
         const canonical = JSON.stringify({
+            stateId: submissionData.stateId,
             pollingUnitId: submissionData.pollingUnitId,
             electionId: submissionData.electionId,
-            candidateVotes: sortedCandidates,
+            office: submissionData.office,
+            partyVotes: sortedParties,
             totalVotes: submissionData.totalVotes,
             invalidVotes: submissionData.invalidVotes,
         });
@@ -161,11 +168,13 @@ class Blockchain {
                 // Type guard narrows to Submission
                 if (tx.type === 'submission') {
                     const sub = tx.data;
-                    const subSorted = [...sub.candidateVotes].sort((a, b) => a.candidate.localeCompare(b.candidate));
+                    const subSorted = [...sub.partyVotes].sort((a, b) => a.party.localeCompare(b.party));
                     const subCanonical = JSON.stringify({
+                        stateId: sub.stateId,
                         pollingUnitId: sub.pollingUnitId,
                         electionId: sub.electionId,
-                        candidateVotes: subSorted,
+                        office: sub.office,
+                        partyVotes: subSorted,
                         totalVotes: sub.totalVotes,
                         invalidVotes: sub.invalidVotes,
                     });

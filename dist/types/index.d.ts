@@ -1,10 +1,12 @@
 import { z } from 'zod';
 export interface Submission {
     id: string;
+    stateId: string;
     pollingUnitId: string;
     electionId: string;
-    candidateVotes: {
-        candidate: string;
+    office: string;
+    partyVotes: {
+        party: string;
         votes: number;
     }[];
     totalVotes: number;
@@ -40,10 +42,12 @@ export interface ConsensusResult {
     consensusSubmission: Submission | null;
 }
 export declare const SubmissionSchema: z.ZodObject<{
+    stateId: z.ZodString;
     pollingUnitId: z.ZodString;
     electionId: z.ZodString;
-    candidateVotes: z.ZodArray<z.ZodObject<{
-        candidate: z.ZodString;
+    office: z.ZodString;
+    partyVotes: z.ZodArray<z.ZodObject<{
+        party: z.ZodString;
         votes: z.ZodNumber;
     }, z.core.$strip>>;
     totalVotes: z.ZodNumber;

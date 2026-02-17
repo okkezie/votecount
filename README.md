@@ -6,8 +6,8 @@ A minimal, complete, standalone backend API for a custom blockchain-based voting
 - Custom lightweight blockchain implemented from scratch (using Node.js `crypto` for SHA-256).
 - Proof-of-Work: blocks mined until hash starts with "000".
 - Persistent storage: `./chain.json`.
-- Entities: `Submission` (aggregated election results), `Vote` (up/down vote on submissions).
-- Operations: submit results, vote, get results with simple consensus (most net-positive submission), chain ops.
+- Entities: `Submission` (aggregated election results; incl. stateId, office, partyVotes), `Vote` (up/down vote on submissions).
+- Operations: submit results (dedup/auto-upvote), vote, get results with simple consensus (most net-positive submission), chain ops.
 - REST API using Fastify + Zod for validation.
 - All local: no auth, no P2P, no external deps beyond Fastify/Zod.
 
@@ -50,15 +50,19 @@ src/
 ## Example Usage with curl
 
 ### 1. Submit a result (for polling unit "PU001")
+**Note**: Submission structure updated: added `stateId`/`office`; `candidateVotes` → `partyVotes` (party instead of candidate) for party-based aggregation.
+
 ```bash
 curl -X POST http://localhost:3000/submit \
   -H "Content-Type: application/json" \
   -d '{
+    "stateId": "CA",
     "pollingUnitId": "PU001",
     "electionId": "ELEC2024",
-    "candidateVotes": [
-      {"candidate": "Alice", "votes": 150},
-      {"candidate": "Bob", "votes": 100}
+    "office": "Governor",
+    "partyVotes": [
+      {"party": "Dem", "votes": 150},
+      {"party": "Rep", "votes": 100}
     ],
     "totalVotes": 260,
     "invalidVotes": 10,

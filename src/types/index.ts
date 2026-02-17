@@ -1,11 +1,17 @@
 import { z } from 'zod';
 
 // Core entities
+// Updated Submission:
+// - Added stateId (for state-level tracking, e.g. "CA", "NY")
+// - Added office (contested office, e.g. "President", "Governor", "Senate")
+// - Renamed candidateVotes → partyVotes; "candidate" → "party" (for party-based voting aggregation)
 export interface Submission {
   id: string;
+  stateId: string;  // e.g. "CA" for California
   pollingUnitId: string;
   electionId: string;
-  candidateVotes: { candidate: string; votes: number }[];
+  office: string;  // contested office/position
+  partyVotes: { party: string; votes: number }[];  // renamed from candidateVotes
   totalVotes: number;
   invalidVotes: number;
   submitterId: string;
@@ -44,11 +50,14 @@ export interface ConsensusResult {
 }
 
 // Zod schemas for validation
+// Updated to require stateId + office, use partyVotes {party: ...} instead of candidateVotes
 export const SubmissionSchema = z.object({
+  stateId: z.string().min(1),  // required for state tracking
   pollingUnitId: z.string().min(1),
   electionId: z.string().min(1),
-  candidateVotes: z.array(z.object({
-    candidate: z.string().min(1),
+  office: z.string().min(1),  // e.g. "President", "Governor"
+  partyVotes: z.array(z.object({  // renamed; party instead of candidate
+    party: z.string().min(1),
     votes: z.number().int().nonnegative(),
   })),
   totalVotes: z.number().int().nonnegative(),

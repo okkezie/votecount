@@ -19,11 +19,12 @@ fastify.setErrorHandler((error, request, reply) => {
 });
 // POST /submit - create submission (validated, add to blockchain)
 // Enhanced:
-// - Zod + totals check
+// - Zod + totals check (updated schema: requires stateId/office, partyVotes/party)
 // - Dedup: own dupe exact sub → 400 error
 // - If other user has exact same → auto-upvote it (as voterId=submitterId, value=1) instead of dupe sub
 // Response adapts: 'submission' for new, or 'vote' + msg for auto-upvote case
 // Errors (incl. vote dupe from auto-upvote) return 400
+// Aligns with updated Submission (stateId, office, partyVotes)
 fastify.post('/submit', async (request, reply) => {
     try {
         // Zod validation (basic schema)
