@@ -2,12 +2,14 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/src'],
-  testMatch: ['**/*.test.ts'],
+  // Tests in root __tests__/ folder (standard Jest structure, separate from src app code)
+  roots: ['<rootDir>'],
+  testMatch: ['**/__tests__/**/*.test.ts'],
   collectCoverage: true,
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov'],
-  coveragePathIgnorePatterns: ['/node_modules/', '/dist/'],
+  // Ignore app code + deps in coverage
+  coveragePathIgnorePatterns: ['/node_modules/', '/dist/', '/__tests__/'],
   // Clear chain.json before/after tests for isolation
-  setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'], // we'll create
+  setupFilesAfterEnv: ['<rootDir>/__tests__/test-setup.ts'],
 };
