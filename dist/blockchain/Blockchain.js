@@ -239,6 +239,12 @@ class Blockchain {
     validateChain() {
         return (0, utils_1.isChainValid)(this.chain);
     }
+    // For tests: reset chain to genesis (clears state between tests)
+    // (singleton in API; ensures isolation without restart)
+    reset() {
+        this.chain = [this.createGenesisBlock()];
+        (0, utils_1.saveChain)(this.chain);
+    }
 }
 exports.Blockchain = Blockchain;
 //# sourceMappingURL=Blockchain.js.map

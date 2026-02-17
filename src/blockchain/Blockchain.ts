@@ -268,4 +268,11 @@ export class Blockchain {
   public validateChain(): boolean {
     return isChainValid(this.chain);
   }
+
+  // For tests: reset chain to genesis (clears state between tests)
+  // (singleton in API; ensures isolation without restart)
+  public reset(): void {
+    this.chain = [this.createGenesisBlock()];
+    saveChain(this.chain);
+  }
 }

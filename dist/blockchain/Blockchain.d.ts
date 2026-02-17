@@ -17,5 +17,6 @@ export declare class Blockchain {
         consensusSubmission: Submission | null;
     };
     validateChain(): boolean;
+    reset(): void;
 }
 //# sourceMappingURL=Blockchain.d.ts.map
