@@ -114,22 +114,29 @@ export class Blockchain {
         }
       }
     }
-    // Compute net votes per submission
+    // Compute net votes per submission (sum of +1/-1)
     const netVotes = new Map<string, number>();
     for (const vote of votes) {
       const current = netVotes.get(vote.submissionId) || 0;
       netVotes.set(vote.submissionId, current + vote.value);
     }
-    // Find submission with max net positive votes
+    // Find submission with *most net positive votes* (highest net > 0)
+    // - If max net <= 0 (no votes, ties at 0, or net-negative), return null (no consensus)
+    // - On ties for same max net, prefer most recent submission (by submittedAt)
+    // This ensures e.g. no-vote sub (net=0) ignored if another has net=3
+    // Init maxNet=0 per suggestion to focus on positive consensus
     let consensusSubmission: Submission | null = null;
-    let maxNet = -Infinity;
+    let maxNet = 0;
     for (const sub of submissions) {
       const net = netVotes.get(sub.id) || 0;
-      if (net > maxNet) {
+      // Update if strictly higher net, or equal net but more recent sub
+      if (net > maxNet || 
+          (net === maxNet && net > 0 && sub.submittedAt > (consensusSubmission?.submittedAt ?? ''))) {
         maxNet = net;
         consensusSubmission = sub;
       }
     }
+    // If no positive net found, consensus remains null
     return { submissions, votes, consensusSubmission };
   }
 

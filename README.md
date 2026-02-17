@@ -83,7 +83,7 @@ curl -X POST http://localhost:3000/vote \
 ```bash
 curl http://localhost:3000/results/PU001
 ```
-Returns: submissions, votes, consensusSubmission (one with max net votes: sum(value)).
+Returns: submissions, votes, consensusSubmission (the one with max net >0 votes; null if none positive).
 
 ### 4. Get full chain
 ```bash

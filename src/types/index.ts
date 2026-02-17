@@ -39,7 +39,8 @@ export interface Block {
 export interface ConsensusResult {
   submissions: Submission[];
   votes: Vote[];
-  consensusSubmission: Submission | null; // submission with most net positive votes
+  // submission with most net positive votes (null if no submission has net > 0)
+  consensusSubmission: Submission | null;
 }
 
 // Zod schemas for validation
