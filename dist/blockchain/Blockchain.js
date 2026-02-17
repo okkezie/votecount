@@ -46,18 +46,46 @@ class Blockchain {
         return minedBlock;
     }
     // Create and add a submission transaction
+    // Updated per requirements:
+    // 1. Prevent same submitterId from submitting exact same content multiple times (dupe error).
+    // 2. If another user already submitted exact same content, auto-upvote (value=1) that sub
+    //    (using submitterId as voterId) instead of adding dupe sub. Else add new.
+    // Exact match: pollingUnitId + electionId + candidateVotes (sorted) + totals/invalid.
+    // Throws on own dupe or validation fail; returns vote/sub block otherwise.
+    // Integrates with existing vote preventions (e.g. no dupe vote).
     createSubmission(submissionData) {
+        // Split: content for matching, keep submitterId
+        const { submitterId, ...contentData } = submissionData;
+        // Basic content validation (totals match)
+        const calculatedTotal = contentData.candidateVotes.reduce((sum, cv) => sum + cv.votes, 0) + contentData.invalidVotes;
+        if (calculatedTotal !== contentData.totalVotes) {
+            throw new Error('Submission validation failed: totalVotes mismatch');
+        }
+        // Check for exact match by *any* user
+        const existing = this.findMatchingSubmission(contentData);
+        if (existing) {
+            if (existing.submitterId === submitterId) {
+                // #1: dupe by same submitter
+                throw new Error(`Submission validation failed: submitter ${submitterId} already submitted identical data`);
+            }
+            else {
+                // #2: other user match → auto-upvote as this submitter (voterId=submitterId, value=1)
+                // This avoids dupe sub in chain, boosts consensus for shared result
+                console.log(`Auto-upvoting existing submission ${existing.id} by submitter ${submitterId}`);
+                return this.createVote({
+                    submissionId: existing.id,
+                    voterId: submitterId,
+                    value: 1,
+                });
+            }
+        }
+        // No match: create new submission as before
         const submission = {
             ...submissionData,
             id: (0, utils_1.generateId)(),
             submittedAt: (0, utils_1.getTimestamp)(),
         };
         const transaction = { type: 'submission', data: submission };
-        // Basic validation e.g. totals match (simple)
-        const calculatedTotal = submission.candidateVotes.reduce((sum, cv) => sum + cv.votes, 0) + submission.invalidVotes;
-        if (calculatedTotal !== submission.totalVotes) {
-            throw new Error('Submission validation failed: totalVotes mismatch');
-        }
         return this.addTransaction(transaction);
     }
     // Create and add a vote transaction
@@ -113,6 +141,41 @@ class Blockchain {
             }
         }
         return false;
+    }
+    // Helper: find existing submission with *exact same content* (for dedup/auto-upvote)
+    // Compares: pollingUnitId, electionId, candidateVotes (sorted for consistency), totals/invalid
+    // Ignores id/submittedAt/submitterId. Returns match or null.
+    // Used in createSubmission to prevent dupes and trigger auto-upvote if other user matched.
+    findMatchingSubmission(submissionData) {
+        // Canonical JSON with sorted candidateVotes (robust to array order)
+        const sortedCandidates = [...submissionData.candidateVotes].sort((a, b) => a.candidate.localeCompare(b.candidate));
+        const canonical = JSON.stringify({
+            pollingUnitId: submissionData.pollingUnitId,
+            electionId: submissionData.electionId,
+            candidateVotes: sortedCandidates,
+            totalVotes: submissionData.totalVotes,
+            invalidVotes: submissionData.invalidVotes,
+        });
+        for (const block of this.chain) {
+            for (const tx of block.transactions) {
+                // Type guard narrows to Submission
+                if (tx.type === 'submission') {
+                    const sub = tx.data;
+                    const subSorted = [...sub.candidateVotes].sort((a, b) => a.candidate.localeCompare(b.candidate));
+                    const subCanonical = JSON.stringify({
+                        pollingUnitId: sub.pollingUnitId,
+                        electionId: sub.electionId,
+                        candidateVotes: subSorted,
+                        totalVotes: sub.totalVotes,
+                        invalidVotes: sub.invalidVotes,
+                    });
+                    if (subCanonical === canonical) {
+                        return sub;
+                    }
+                }
+            }
+        }
+        return null;
     }
     // Get submissions and votes for a pollingUnitId + simple consensus
     // Consensus: submission with highest net votes (1 - (-1)) for that unit

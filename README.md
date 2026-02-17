@@ -41,7 +41,7 @@ src/
 ```
 
 ## API Endpoints
-- `POST /submit` : Submit aggregated election result → validated → tx → mine block.
+- `POST /submit` : Submit aggregated result → validated → tx → mine. **New**: own exact dupe → 400; other user's exact match → auto-upvote existing (no dupe sub).
 - `POST /vote` : Vote (1 or -1) on a submission → tx → mine. **Validations**: submission must exist; one vote max per (voterId, submissionId).
 - `GET /results/:unit` : Get subs, votes, consensus for pollingUnitId.
 - `GET /chain` : Full blockchain.
@@ -65,7 +65,9 @@ curl -X POST http://localhost:3000/submit \
     "submitterId": "submitter1"
   }'
 ```
-Response: 201, includes created submission ID and mined block.
+- **Normal (new unique)**: 201, `message: "Submission added..."`, `submission` + block.
+- **Own dupe exact content**: 400 error (e.g. "submitter X already submitted identical data").
+- **Other user's exact match**: 200, `message: "Duplicate... auto-upvoted..."`, `vote` + block (dedups chain).
 
 ### 2. Vote on a submission (use submission ID from above, e.g. "xxx")
 ```bash
@@ -101,9 +103,11 @@ curl http://localhost:3000/validate
 Returns: {"valid": true}
 
 ## Testing Notes
-- Each submit/vote triggers mining (lightweight PoW, quick for "000").
-- New vote rules: dupe voter/sub → 400; non-existent sub → 400.
-- Consensus is simple majority by net votes (positive only); extendable.
+- Each submit/vote triggers mining (lightweight PoW ~quick for "000").
+- New sub rules: own exact dupe → 400; other user's exact → auto-upvote (dedups, 200 vote resp).
+- Vote rules: dupe voter/sub → 400; non-existent sub → 400.
+- Exact match uses sorted content JSON (robust).
+- Consensus simple majority by net votes (positive only); extendable.
 - Run multiple curls to build chain; check ./chain.json.
 - Zod + blockchain validations; errors return 400.
 - For TS: `npm run dev`; errors handled gracefully.

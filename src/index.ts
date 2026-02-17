@@ -24,21 +24,39 @@ fastify.setErrorHandler((error, request, reply) => {
 });
 
 // POST /submit - create submission (validated, add to blockchain)
+// Enhanced:
+// - Zod + totals check
+// - Dedup: own dupe exact sub → 400 error
+// - If other user has exact same → auto-upvote it (as voterId=submitterId, value=1) instead of dupe sub
+// Response adapts: 'submission' for new, or 'vote' + msg for auto-upvote case
+// Errors (incl. vote dupe from auto-upvote) return 400
 fastify.post<{ Body: Omit<Submission, 'id' | 'submittedAt'> }>('/submit', async (request, reply) => {
   try {
-    // Zod validation
+    // Zod validation (basic schema)
     const validated = SubmissionSchema.parse(request.body);
     const block = blockchain.createSubmission(validated);
-    // transactions[0] always exists by design (one tx/block); ! for TS
-    const submission = block.transactions[0]!.data;
-    // Narrow to ensure it's submission type (simple runtime ok for minimal)
-    return reply.code(201).send({ 
-      message: 'Submission added to blockchain', 
-      block,
-      submission // the created submission
-    });
+
+    // transactions[0] always exists (one tx/block); runtime check for sub vs auto-upvote vote
+    const tx = block.transactions[0]!;
+    if (tx.type === 'submission') {
+      // New sub added
+      return reply.code(201).send({ 
+        message: 'Submission added to blockchain', 
+        block,
+        submission: tx.data // the created submission
+      });
+    } else {
+      // Auto-upvote case (transaction is a vote)
+      return reply.code(200).send({ 
+        message: 'Duplicate submission by another user detected; auto-upvoted existing', 
+        block,
+        vote: tx.data, // the auto-upvote
+        existingSubmissionId: (tx.data as any).submissionId
+      });
+    }
   } catch (error) {
-    // Zod errors and custom are Error instances; unknown handled by casting for simplicity
+    // Zod, dupe-own-sub, or auto-upvote-vote errors → 400
+    // (e.g. if submitter already voted on the matched sub)
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return reply.code(400).send({ error: errorMessage });
   }

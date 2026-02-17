@@ -1,15 +1,15 @@
 [
   {
     "index": 0,
-    "timestamp": "2026-02-17T11:48:26.048Z",
+    "timestamp": "2026-02-17T12:09:26.176Z",
     "transactions": [],
     "previousHash": "0",
     "nonce": 0,
-    "hash": "1d2ec3adb8a6d9dd8323bb12c31b050344e6bcaedc49a8e881b04ee63dde2de8"
+    "hash": "49231386f60a7f5e17831ac1c8b6a7dfe2e886af21d26643279c348bc6aeabb1"
   },
   {
     "index": 1,
-    "timestamp": "2026-02-17T11:49:29.378Z",
+    "timestamp": "2026-02-17T12:13:34.900Z",
     "transactions": [
       {
         "type": "submission",
@@ -19,47 +19,47 @@
           "candidateVotes": [
             {
               "candidate": "Alice",
-              "votes": 150
+              "votes": 250
             },
             {
               "candidate": "Bob",
               "votes": 100
             }
           ],
-          "totalVotes": 260,
+          "totalVotes": 360,
           "invalidVotes": 10,
           "submitterId": "submitter1",
-          "id": "b7fe5245-580d-42ae-9b9b-ed12fa52585e",
-          "submittedAt": "2026-02-17T11:49:29.378Z"
+          "id": "77234bb0-4a7f-448b-a397-41c2a19108d4",
+          "submittedAt": "2026-02-17T12:13:34.899Z"
         }
       }
     ],
-    "previousHash": "1d2ec3adb8a6d9dd8323bb12c31b050344e6bcaedc49a8e881b04ee63dde2de8",
-    "nonce": 8571,
-    "hash": "00045c4a59751b9f892fd359eb592234ee7e4cdf8b6ac95b296fe720ae227418"
+    "previousHash": "49231386f60a7f5e17831ac1c8b6a7dfe2e886af21d26643279c348bc6aeabb1",
+    "nonce": 3825,
+    "hash": "00034509efbc829f93c7865d44cf2354612edbf57466b2c449c421c5e605eb66"
   },
   {
     "index": 2,
-    "timestamp": "2026-02-17T11:50:19.612Z",
+    "timestamp": "2026-02-17T12:13:50.987Z",
     "transactions": [
       {
         "type": "vote",
         "data": {
-          "submissionId": "b7fe5245-580d-42ae-9b9b-ed12fa52585e",
-          "voterId": "voter2",
+          "submissionId": "77234bb0-4a7f-448b-a397-41c2a19108d4",
+          "voterId": "submitter2",
           "value": 1,
-          "id": "6e04e415-93d7-477a-8ef8-1d1ccd695abb",
-          "votedAt": "2026-02-17T11:50:19.612Z"
+          "id": "fb387a6e-1b24-4a17-90cf-c4a60359b03e",
+          "votedAt": "2026-02-17T12:13:50.987Z"
         }
       }
     ],
-    "previousHash": "00045c4a59751b9f892fd359eb592234ee7e4cdf8b6ac95b296fe720ae227418",
-    "nonce": 919,
-    "hash": "000554f31950a0261f8700b368fbd0788728508de7f54f69832da44ac04c8dea"
+    "previousHash": "00034509efbc829f93c7865d44cf2354612edbf57466b2c449c421c5e605eb66",
+    "nonce": 2352,
+    "hash": "0007097d75826a1293135de84c228dbd588c824cdd38ff7d7e1a02757fb41688"
   },
   {
     "index": 3,
-    "timestamp": "2026-02-17T11:51:33.951Z",
+    "timestamp": "2026-02-17T12:14:40.209Z",
     "transactions": [
       {
         "type": "submission",
@@ -69,111 +69,42 @@
           "candidateVotes": [
             {
               "candidate": "Alice",
-              "votes": 250
+              "votes": 270
             },
             {
               "candidate": "Bob",
               "votes": 100
             }
           ],
-          "totalVotes": 360,
+          "totalVotes": 380,
           "invalidVotes": 10,
-          "submitterId": "submitter1",
-          "id": "087e4443-eb85-47d0-b61f-df0b89c96850",
-          "submittedAt": "2026-02-17T11:51:33.951Z"
+          "submitterId": "submitter2",
+          "id": "a02ccfe7-d0ea-48e3-ade7-100235b25c8a",
+          "submittedAt": "2026-02-17T12:14:40.209Z"
         }
       }
     ],
-    "previousHash": "000554f31950a0261f8700b368fbd0788728508de7f54f69832da44ac04c8dea",
-    "nonce": 2312,
-    "hash": "000c00c575fbcba914e1f5d0faee23941699c05dc06e0cf041eeb8a321e06e7b"
+    "previousHash": "0007097d75826a1293135de84c228dbd588c824cdd38ff7d7e1a02757fb41688",
+    "nonce": 8848,
+    "hash": "000af7f076b4df3e4b0a97f8ae8005a5370148659b4b916238b4c53639d00c1d"
   },
   {
     "index": 4,
-    "timestamp": "2026-02-17T11:51:50.112Z",
-    "transactions": [
-      {
-        "type": "submission",
-        "data": {
-          "pollingUnitId": "PU001",
-          "electionId": "ELEC2024",
-          "candidateVotes": [
-            {
-              "candidate": "Alice",
-              "votes": 250
-            },
-            {
-              "candidate": "Bob",
-              "votes": 100
-            }
-          ],
-          "totalVotes": 360,
-          "invalidVotes": 10,
-          "submitterId": "submitter3",
-          "id": "55e2e436-cbb2-4f99-b758-910d5456456e",
-          "submittedAt": "2026-02-17T11:51:50.112Z"
-        }
-      }
-    ],
-    "previousHash": "000c00c575fbcba914e1f5d0faee23941699c05dc06e0cf041eeb8a321e06e7b",
-    "nonce": 2525,
-    "hash": "0005cdb7fe8e6c3a1c058165f63fa05939402b9ce60ee8f1b75ca11411153c3a"
-  },
-  {
-    "index": 5,
-    "timestamp": "2026-02-17T11:52:39.239Z",
+    "timestamp": "2026-02-17T12:15:25.231Z",
     "transactions": [
       {
         "type": "vote",
         "data": {
-          "submissionId": "55e2e436-cbb2-4f99-b758-910d5456456e",
-          "voterId": "voter1",
+          "submissionId": "77234bb0-4a7f-448b-a397-41c2a19108d4",
+          "voterId": "submitter3",
           "value": 1,
-          "id": "91282cba-c6b0-4f81-b8db-1034d14f8e8d",
-          "votedAt": "2026-02-17T11:52:39.239Z"
+          "id": "157d4874-1e39-43ef-8c82-474debf3d317",
+          "votedAt": "2026-02-17T12:15:25.231Z"
         }
       }
     ],
-    "previousHash": "0005cdb7fe8e6c3a1c058165f63fa05939402b9ce60ee8f1b75ca11411153c3a",
-    "nonce": 2502,
-    "hash": "000990e657cf28204d992dbfb701c4c8a72ac98deb6629dc1c9b1a05f5fd7bf0"
-  },
-  {
-    "index": 6,
-    "timestamp": "2026-02-17T11:52:48.809Z",
-    "transactions": [
-      {
-        "type": "vote",
-        "data": {
-          "submissionId": "55e2e436-cbb2-4f99-b758-910d5456456e",
-          "voterId": "voter3",
-          "value": 1,
-          "id": "1f401380-34df-4d4f-a179-74ab8f7bcfdd",
-          "votedAt": "2026-02-17T11:52:48.809Z"
-        }
-      }
-    ],
-    "previousHash": "000990e657cf28204d992dbfb701c4c8a72ac98deb6629dc1c9b1a05f5fd7bf0",
-    "nonce": 4338,
-    "hash": "000836d013f6b4be790c817981d310496ed1fa323cbc0cc7f05332c881b3af7b"
-  },
-  {
-    "index": 7,
-    "timestamp": "2026-02-17T11:52:54.459Z",
-    "transactions": [
-      {
-        "type": "vote",
-        "data": {
-          "submissionId": "55e2e436-cbb2-4f99-b758-910d5456456e",
-          "voterId": "voter4",
-          "value": 1,
-          "id": "834353c7-7461-4260-82a8-d3e2966690f6",
-          "votedAt": "2026-02-17T11:52:54.459Z"
-        }
-      }
-    ],
-    "previousHash": "000836d013f6b4be790c817981d310496ed1fa323cbc0cc7f05332c881b3af7b",
-    "nonce": 3388,
-    "hash": "0008bccd56c256502b1c3f843a87b6f2dbc668b996e45552f383ef07dd92cd86"
+    "previousHash": "000af7f076b4df3e4b0a97f8ae8005a5370148659b4b916238b4c53639d00c1d",
+    "nonce": 1948,
+    "hash": "0003da795359fa34c65682adcc1ff9d904582fc4c88f125eefd5c892a65d714d"
   }
 ]

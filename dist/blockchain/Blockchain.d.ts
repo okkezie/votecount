@@ -10,6 +10,7 @@ export declare class Blockchain {
     getChain(): Block[];
     hasSubmission(submissionId: string): boolean;
     hasVoteFromVoter(voterId: string, submissionId: string): boolean;
+    findMatchingSubmission(submissionData: Omit<Submission, 'id' | 'submittedAt' | 'submitterId'>): Submission | null;
     getResultsForUnit(pollingUnitId: string): {
         submissions: Submission[];
         votes: Vote[];
