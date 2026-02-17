@@ -105,7 +105,7 @@ fastify.get('/validate', async (request, reply) => {
     const valid = blockchain.validateChain();
     return reply.send({ valid });
 });
-// Start server
+// Start server (only if run directly, e.g. not imported in tests)
 const start = async () => {
     try {
         await fastify.listen({ port: 3000, host: '0.0.0.0' });
@@ -117,5 +117,9 @@ const start = async () => {
         process.exit(1);
     }
 };
-start();
+// Export app for tests (inject) + conditional run
+exports.default = fastify;
+if (require.main === module) {
+    start();
+}
 //# sourceMappingURL=index.js.map

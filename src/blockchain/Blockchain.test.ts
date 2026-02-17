@@ -117,7 +117,7 @@ describe('Blockchain', () => {
     });
 
     it('creates valid vote, mines block', () => {
-      const voteData: Omit<Vote, 'id' | 'votedAt'> = { submissionId: subId, voterId: 'voter1', value: 1 };
+      const voteData: Omit<Vote, 'id' | 'votedAt'> = { submissionId: subId, voterId: 'voter1', value: 1 as const };
       const block = blockchain.createVote(voteData);
       expect(block.transactions[0].type).toBe('vote');
       const vote = block.transactions[0].data as any;
@@ -126,19 +126,19 @@ describe('Blockchain', () => {
     });
 
     it('throws on vote for non-existent submission', () => {
-      const voteData = { submissionId: 'fake', voterId: 'voter1', value: 1 };
+      const voteData = { submissionId: 'fake', voterId: 'voter1', value: 1 as const };
       expect(() => blockchain.createVote(voteData)).toThrow(/does not exist/);
     });
 
     it('throws on dupe vote (same voter/sub)', () => {
-      const voteData = { submissionId: subId, voterId: 'voter1', value: 1 };
+      const voteData = { submissionId: subId, voterId: 'voter1', value: 1 as const };
       blockchain.createVote(voteData);
       expect(() => blockchain.createVote(voteData)).toThrow(/already voted/);
     });
 
     it('allows multiple votes from different voters on same sub', () => {
-      blockchain.createVote({ submissionId: subId, voterId: 'voter1', value: 1 });
-      blockchain.createVote({ submissionId: subId, voterId: 'voter2', value: -1 });
+      blockchain.createVote({ submissionId: subId, voterId: 'voter1', value: 1 as const });
+      blockchain.createVote({ submissionId: subId, voterId: 'voter2', value: -1 as const });
       expect(blockchain.hasVoteFromVoter('voter1', subId)).toBe(true);
       expect(blockchain.hasVoteFromVoter('voter2', subId)).toBe(true);
       expect(blockchain.getChain()).toHaveLength(4);  // genesis + sub + 2 votes
@@ -158,7 +158,7 @@ describe('Blockchain', () => {
       const subData = createSampleSub();
       const block = blockchain.createSubmission(subData);
       const subId = (block.transactions[0].data as any).id;
-      blockchain.createVote({ submissionId: subId, voterId: 'voter1', value: 1 });
+      blockchain.createVote({ submissionId: subId, voterId: 'voter1', value: 1 as const });
       expect(blockchain.hasVoteFromVoter('voter1', subId)).toBe(true);
       expect(blockchain.hasVoteFromVoter('voterX', subId)).toBe(false);
     });
@@ -193,9 +193,9 @@ describe('Blockchain', () => {
       // Add votes to sub2 (net=3)
       const subs = blockchain.getResultsForUnit(unit).submissions;
       const sub2Id = subs.find(s => (s as any).partyVotes[0].party === 'Rep')!.id;
-      blockchain.createVote({ submissionId: sub2Id, voterId: 'v1', value: 1 });
-      blockchain.createVote({ submissionId: sub2Id, voterId: 'v2', value: 1 });
-      blockchain.createVote({ submissionId: sub2Id, voterId: 'v3', value: 1 });
+      blockchain.createVote({ submissionId: sub2Id, voterId: 'v1', value: 1 as const });
+      blockchain.createVote({ submissionId: sub2Id, voterId: 'v2', value: 1 as const });
+      blockchain.createVote({ submissionId: sub2Id, voterId: 'v3', value: 1 as const });
       const results = blockchain.getResultsForUnit(unit);
       expect(results.submissions).toHaveLength(2);
       expect(results.votes).toHaveLength(3);
@@ -214,10 +214,10 @@ describe('Blockchain', () => {
       const subs = blockchain.getResultsForUnit(unit).submissions;
       const sub1Id = subs[0].id;
       const sub2Id = subs[1].id;
-      blockchain.createVote({ submissionId: sub1Id, voterId: 'v1', value: 1 });
-      blockchain.createVote({ submissionId: sub1Id, voterId: 'v2', value: 1 });
-      blockchain.createVote({ submissionId: sub2Id, voterId: 'v3', value: 1 });
-      blockchain.createVote({ submissionId: sub2Id, voterId: 'v4', value: 1 });
+      blockchain.createVote({ submissionId: sub1Id, voterId: 'v1', value: 1 as const });
+      blockchain.createVote({ submissionId: sub1Id, voterId: 'v2', value: 1 as const });
+      blockchain.createVote({ submissionId: sub2Id, voterId: 'v3', value: 1 as const });
+      blockchain.createVote({ submissionId: sub2Id, voterId: 'v4', value: 1 as const });
       const results = blockchain.getResultsForUnit(unit);
       expect(results.consensusSubmission!.id).toBe(sub2Id);  // later sub
     });

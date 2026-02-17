@@ -83,7 +83,7 @@ describe('Utils', () => {
       const blockData = {
         index: 1,
         timestamp: getTimestamp(),
-        transactions: [{ type: 'test', data: { foo: 'bar' } }],
+        transactions: [{ type: 'test', data: { foo: 'bar' } } as any],  // test tx, not full Transaction
         previousHash: 'prevhash',
         nonce: 0,
       };
@@ -122,9 +122,16 @@ describe('Utils', () => {
 
     it('handles corrupt chain file gracefully (falls back to genesis)', () => {
       fs.writeFileSync(CHAIN_FILE, 'invalid json');
+      // Expect console.error log (intentional in catch)
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
       const chain = loadChain();
       expect(chain).toHaveLength(1);  // genesis
       expect(chain[0].index).toBe(0);
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Error loading chain'),
+        expect.any(Error)
+      );
+      consoleSpy.mockRestore();
     });
   });
 

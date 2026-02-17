@@ -113,7 +113,7 @@ fastify.get('/validate', async (request, reply) => {
   return reply.send({ valid });
 });
 
-// Start server
+// Start server (only if run directly, e.g. not imported in tests)
 const start = async () => {
   try {
     await fastify.listen({ port: 3000, host: '0.0.0.0' });
@@ -125,4 +125,9 @@ const start = async () => {
   }
 };
 
-start();
+// Export app for tests (inject) + conditional run
+export default fastify;
+
+if (require.main === module) {
+  start();
+}

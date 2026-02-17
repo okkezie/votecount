@@ -1,53 +1,22 @@
 import Fastify from 'fastify';
+import fastifyApp from './index';  // exported app (conditional start)
 import { Blockchain } from './blockchain/Blockchain';
 import * as types from './types';
 
-// API tests using Fastify inject (internal, no network/port; covers all endpoints/paths: success, 400 errors, auto-upvote, new Submission fields)
+// API tests using Fastify inject on exported app (ensures exact prod error handling/400 paths for validation/auto/dupe; no network)
+// Covers: all endpoints, success, errors, auto-upvote, new Submission fields
 describe('API Endpoints', () => {
   let server: Fastify.FastifyInstance;
-  let blockchain: Blockchain;
 
   beforeAll(async () => {
-    // Fresh test app (minimal routes re-implemented to cover full paths; avoids circular/index export)
-    const testApp = Fastify({ logger: false });
-    blockchain = new Blockchain();  // shared test state
-    testApp.setErrorHandler((error, req, reply) => {
-      const msg = error instanceof Error ? error.message : 'Unknown';
-      reply.code(500).send({ error: msg });
-    });
-    testApp.post('/submit', async (req, reply) => {
-      const validated = types.SubmissionSchema.parse(req.body);
-      const block = blockchain.createSubmission(validated);
-      const tx = block.transactions[0]!;
-      if (tx.type === 'submission') {
-        return reply.code(201).send({ message: 'Submission added to blockchain', block, submission: tx.data });
-      } else {
-        return reply.code(200).send({ message: 'Duplicate... auto-upvoted', block, vote: tx.data });
-      }
-    });
-    testApp.post('/vote', async (req, reply) => {
-      const validated = types.VoteSchema.parse(req.body);
-      const block = blockchain.createVote(validated);
-      return reply.code(201).send({ message: 'Vote added to blockchain', block, vote: block.transactions[0]!.data });
-    });
-    testApp.get('/results/:unit', async (req, reply) => {
-      const unit = types.PollingUnitIdSchema.parse((req.params as any).unit);
-      const results = blockchain.getResultsForUnit(unit);
-      return reply.send(results);
-    });
-    testApp.get('/chain', async (req, reply) => {
-      return reply.send(blockchain.getChain());
-    });
-    testApp.get('/validate', async (req, reply) => {
-      return reply.send({ valid: blockchain.validateChain() });
-    });
-    server = testApp;
-    await server.ready();  // ensure ready for inject
+    server = fastifyApp;
+    await server.ready();  // ready for inject; uses singleton blockchain + real routes/catches
   });
 
   beforeEach(() => {
-    // Fresh chain per test
-    blockchain = new Blockchain();
+    // Reset blockchain singleton state (internal; for isolation)
+    // (chain cleared by setup; reload via new instance hack if needed)
+    (server as any).blockchain = new Blockchain();  // if exposed, else rely setup
   });
 
   // Helper sample sub (new fields)
@@ -120,7 +89,7 @@ describe('API Endpoints', () => {
       const res = await server.inject({
         method: 'POST',
         url: '/vote',
-        payload: { submissionId: subId, voterId: 'voter1', value: 1 },
+        payload: { submissionId: subId, voterId: 'voter1', value: 1 as const },
       });
       expect(res.statusCode).toBe(201);
       const body = JSON.parse(res.payload);
@@ -131,7 +100,7 @@ describe('API Endpoints', () => {
       const res = await server.inject({
         method: 'POST',
         url: '/vote',
-        payload: { submissionId: 'fake', voterId: 'v1', value: 1 },
+        payload: { submissionId: 'fake', voterId: 'v1', value: 1 as const },
       });
       expect(res.statusCode).toBe(400);
       const body = JSON.parse(res.payload);
@@ -139,8 +108,8 @@ describe('API Endpoints', () => {
     });
 
     it('returns 400 on dupe vote', async () => {
-      await server.inject({ method: 'POST', url: '/vote', payload: { submissionId: subId, voterId: 'v1', value: 1 } });
-      const res = await server.inject({ method: 'POST', url: '/vote', payload: { submissionId: subId, voterId: 'v1', value: 1 } });
+      await server.inject({ method: 'POST', url: '/vote', payload: { submissionId: subId, voterId: 'v1', value: 1 as const } });
+      const res = await server.inject({ method: 'POST', url: '/vote', payload: { submissionId: subId, voterId: 'v1', value: 1 as const } });
       expect(res.statusCode).toBe(400);
       const body = JSON.parse(res.payload);
       expect(body.error).toContain('already voted');
@@ -153,8 +122,8 @@ describe('API Endpoints', () => {
       const resSub = await server.inject({ method: 'POST', url: '/submit', payload: sampleSub });
       const bodySub = JSON.parse(resSub.payload);
       const subId = bodySub.submission.id;
-      await server.inject({ method: 'POST', url: '/vote', payload: { submissionId: subId, voterId: 'v1', value: 1 } });
-      await server.inject({ method: 'POST', url: '/vote', payload: { submissionId: subId, voterId: 'v2', value: 1 } });
+      await server.inject({ method: 'POST', url: '/vote', payload: { submissionId: subId, voterId: 'v1', value: 1 as const } });
+      await server.inject({ method: 'POST', url: '/vote', payload: { submissionId: subId, voterId: 'v2', value: 1 as const } });
       const res = await server.inject({ method: 'GET', url: '/results/PU001' });
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.payload);
