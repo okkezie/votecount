@@ -126,7 +126,9 @@ const start = async () => {
 };
 
 // Export app for tests (inject) + conditional run
+// Export blockchain singleton for test reset
 export default fastify;
+export { blockchain };
 
 if (require.main === module) {
   start();
