@@ -122,4 +122,12 @@ Returns: {"valid": true}
 - Modular for embeddability.
 - Focus: correctness, simplicity, local-only.
 
+## Testing
+Comprehensive unit tests with Jest (covers all paths: utils, blockchain ops/dedup/auto-upvote/new fields, API endpoints/errors, edges).
+```bash
+npm test          # run + coverage
+npm run test:watch  # watch mode
+```
+See src/*.test.ts for details (100% coverage target).
+
 Run `npm run dev` and test endpoints. For production embed, use the built dist/.
