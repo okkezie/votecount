@@ -1,0 +1,34 @@
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+images/
+test_images/
+auth.json
+.DS_Store
+
+# Review repos (nested git repos are fine)
+review/
+
+.tmp/
+.diffs/
+.logs/
+
+# Hypothesis
+.hypothesis/
+
+node_modules/
