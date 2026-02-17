@@ -1,0 +1,140 @@
+import { Block, Transaction, Submission, Vote } from '../types';
+import { 
+  calculateHash, 
+  generateId, 
+  getTimestamp, 
+  mineBlock, 
+  loadChain, 
+  saveChain, 
+  isChainValid 
+} from '../utils';
+
+// Simple custom blockchain for local voting results aggregation
+export class Blockchain {
+  private chain: Block[];
+
+  constructor() {
+    this.chain = loadChain();
+    // Ensure chain is valid on load; if not, reset to genesis (simple)
+    if (!isChainValid(this.chain)) {
+      console.warn('Invalid chain detected, resetting to genesis block.');
+      this.chain = [this.createGenesisBlock()];
+      saveChain(this.chain);
+    }
+  }
+
+  // Create genesis block (internal)
+  private createGenesisBlock(): Block {
+    const genesis: Omit<Block, 'hash'> = {
+      index: 0,
+      timestamp: getTimestamp(),
+      transactions: [],
+      previousHash: '0',
+      nonce: 0,
+    };
+    return { ...genesis, hash: calculateHash(genesis) };
+  }
+
+  // Get the latest block (always exists due to genesis)
+  public getLatestBlock(): Block {
+    // Non-null assertion safe: chain always has >=1 block (genesis)
+    return this.chain[this.chain.length - 1]!;
+  }
+
+  // Add a transaction (submission or vote), then mine & append block
+  // Note: blocks can have single tx for simplicity; in real, could batch
+  public addTransaction(transaction: Transaction): Block {
+    const previousBlock = this.getLatestBlock();
+    const newBlockData: Omit<Block, 'hash'> = {
+      index: previousBlock.index + 1,
+      timestamp: getTimestamp(),
+      transactions: [transaction], // keep simple: one tx per block
+      previousHash: previousBlock.hash,
+      nonce: 0,
+    };
+    const minedBlock = mineBlock(newBlockData);
+    this.chain.push(minedBlock);
+    saveChain(this.chain); // persist on change
+    return minedBlock;
+  }
+
+  // Create and add a submission transaction
+  public createSubmission(submissionData: Omit<Submission, 'id' | 'submittedAt'>): Block {
+    const submission: Submission = {
+      ...submissionData,
+      id: generateId(),
+      submittedAt: getTimestamp(),
+    };
+    const transaction: Transaction = { type: 'submission', data: submission };
+    // Basic validation e.g. totals match (simple)
+    const calculatedTotal = submission.candidateVotes.reduce((sum, cv) => sum + cv.votes, 0) + submission.invalidVotes;
+    if (calculatedTotal !== submission.totalVotes) {
+      throw new Error('Submission validation failed: totalVotes mismatch');
+    }
+    return this.addTransaction(transaction);
+  }
+
+  // Create and add a vote transaction
+  public createVote(voteData: Omit<Vote, 'id' | 'votedAt'>): Block {
+    const vote: Vote = {
+      ...voteData,
+      id: generateId(),
+      votedAt: getTimestamp(),
+    };
+    const transaction: Transaction = { type: 'vote', data: vote };
+    return this.addTransaction(transaction);
+  }
+
+  // Get full chain
+  public getChain(): Block[] {
+    return this.chain;
+  }
+
+  // Get submissions and votes for a pollingUnitId + simple consensus
+  // Consensus: submission with highest net votes (1 - (-1)) for that unit
+  // Note: collect all relevant transactions by traversing blocks (efficient for local small chain)
+  public getResultsForUnit(pollingUnitId: string): { submissions: Submission[]; votes: Vote[]; consensusSubmission: Submission | null } {
+    const submissions: Submission[] = [];
+    const votes: Vote[] = [];
+    // First pass: collect all submissions for the unit (type guard narrows tx.data to Submission)
+    for (const block of this.chain) {
+      for (const tx of block.transactions) {
+        if (tx.type === 'submission' && tx.data.pollingUnitId === pollingUnitId) {
+          submissions.push(tx.data);
+        }
+      }
+    }
+    // Second pass: collect votes that reference any known submission (type guard for Vote)
+    // This ensures order independence
+    const submissionIds = new Set(submissions.map(s => s.id));
+    for (const block of this.chain) {
+      for (const tx of block.transactions) {
+        if (tx.type === 'vote' && submissionIds.has(tx.data.submissionId)) {
+          votes.push(tx.data);
+        }
+      }
+    }
+    // Compute net votes per submission
+    const netVotes = new Map<string, number>();
+    for (const vote of votes) {
+      const current = netVotes.get(vote.submissionId) || 0;
+      netVotes.set(vote.submissionId, current + vote.value);
+    }
+    // Find submission with max net positive votes
+    let consensusSubmission: Submission | null = null;
+    let maxNet = -Infinity;
+    for (const sub of submissions) {
+      const net = netVotes.get(sub.id) || 0;
+      if (net > maxNet) {
+        maxNet = net;
+        consensusSubmission = sub;
+      }
+    }
+    return { submissions, votes, consensusSubmission };
+  }
+
+  // Validate chain integrity
+  public validateChain(): boolean {
+    return isChainValid(this.chain);
+  }
+}

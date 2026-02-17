@@ -1,1 +1,113 @@
-# zed-base
+# Local Blockchain-based Voting Results Aggregation API
+
+A minimal, complete, standalone backend API for a custom blockchain-based voting results aggregation system that runs entirely locally on a single device.
+
+## Features
+- Custom lightweight blockchain implemented from scratch (using Node.js `crypto` for SHA-256).
+- Proof-of-Work: blocks mined until hash starts with "000".
+- Persistent storage: `./chain.json`.
+- Entities: `Submission` (aggregated election results), `Vote` (up/down vote on submissions).
+- Operations: submit results, vote, get results with simple consensus (most net-positive submission), chain ops.
+- REST API using Fastify + Zod for validation.
+- All local: no auth, no P2P, no external deps beyond Fastify/Zod.
+
+Suitable for embedding in Electron, Tauri, React Native, etc.
+
+## Setup & Run
+```bash
+# Install deps (if not done)
+npm install
+
+# Run in dev (with ts-node)
+npm run dev
+
+# Or build & run
+npm run build
+npm start
+```
+
+Server starts at http://localhost:3000. Blockchain auto-saves to `./chain.json`.
+
+## Project Structure
+```
+src/
+├── blockchain/
+│   └── Blockchain.ts    # Core blockchain logic, mining, consensus
+├── types/
+│   └── index.ts         # Types, interfaces, Zod schemas
+├── utils/
+│   └── index.ts         # Crypto, hashing, persistence, genesis
+└── index.ts             # Fastify server setup, endpoints
+```
+
+## API Endpoints
+- `POST /submit` : Submit aggregated election result → validated → tx → mine block.
+- `POST /vote` : Vote (1 or -1) on a submission → tx → mine.
+- `GET /results/:unit` : Get subs, votes, consensus for pollingUnitId.
+- `GET /chain` : Full blockchain.
+- `GET /validate` : Chain validity check.
+
+## Example Usage with curl
+
+### 1. Submit a result (for polling unit "PU001")
+```bash
+curl -X POST http://localhost:3000/submit \
+  -H "Content-Type: application/json" \
+  -d '{
+    "pollingUnitId": "PU001",
+    "electionId": "ELEC2024",
+    "candidateVotes": [
+      {"candidate": "Alice", "votes": 150},
+      {"candidate": "Bob", "votes": 100}
+    ],
+    "totalVotes": 260,
+    "invalidVotes": 10,
+    "submitterId": "submitter1"
+  }'
+```
+Response: 201, includes created submission ID and mined block.
+
+### 2. Vote on a submission (use submission ID from above, e.g. "xxx")
+```bash
+curl -X POST http://localhost:3000/vote \
+  -H "Content-Type: application/json" \
+  -d '{
+    "submissionId": "REPLACE_WITH_SUBMISSION_ID",
+    "voterId": "voter1",
+    "value": 1
+  }'
+```
+(Do multiple votes from different voters for consensus demo.)
+
+### 3. Get results + consensus for unit
+```bash
+curl http://localhost:3000/results/PU001
+```
+Returns: submissions, votes, consensusSubmission (one with max net votes: sum(value)).
+
+### 4. Get full chain
+```bash
+curl http://localhost:3000/chain | jq
+```
+(Shows blocks with index, hash starting "000", transactions.)
+
+### 5. Validate chain
+```bash
+curl http://localhost:3000/validate
+```
+Returns: {"valid": true}
+
+## Testing Notes
+- Each submit/vote triggers mining (lightweight PoW, quick for "000").
+- Consensus is simple majority by net votes; extendable.
+- Run multiple curls to build chain; check ./chain.json.
+- Zod ensures valid inputs; errors return 400.
+- For TS: `npm run dev`; errors handled gracefully.
+- Custom blockchain ensures tamper-evident local aggregation.
+
+## Development
+- TypeScript with strict config.
+- Modular for embeddability.
+- Focus: correctness, simplicity, local-only.
+
+Run `npm run dev` and test endpoints. For production embed, use the built dist/.
