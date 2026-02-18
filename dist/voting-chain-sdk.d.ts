@@ -13,6 +13,8 @@ export declare class VotingChainSDK implements VotingChainEvents {
     on(event: VotingEvent, listener: (...args: any[]) => void): void;
     emit(event: VotingEvent, ...args: any[]): void;
     getP2PMultiaddr(): string | undefined;
+    getDevicePublicKey(): string;
+    getNormalizedDeviceKey(): string;
     shutdown(): Promise<void>;
 }
 export default VotingChainSDK;

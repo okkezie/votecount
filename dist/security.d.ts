@@ -9,6 +9,8 @@ export declare class DeviceKeyManager {
     getPublicKey(): string;
     generateNonce(): number;
     isValidNonce(nonce: number): boolean;
+    static normalizeKey(key: string): string;
+    normalizeKey(key: string): string;
     signData(data: object): string;
     verifySignature(data: object, signature: string, publicKey: string): boolean;
     createSignedSubmission(unitId: string, data: any, nonce: number): Submission;

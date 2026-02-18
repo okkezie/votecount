@@ -45,9 +45,9 @@ export class VotingChainSDK implements VotingChainEvents {
   async submitResult(data: any, unitId: string = 'default', deviceKey?: string, nonce?: number): Promise<void> {
     const km = this.chain.getKeyManager();
     // Validate header key matches device (auth token sim)
-    // Normalize for PEM header quirks (newlines from curl/file)
-    const normHeaderKey = deviceKey ? deviceKey.replace(/\\n|\n|\r|\s/g, '').trim() : '';
-    const normDeviceKey = km.getPublicKey().replace(/\\n|\n|\r|\s/g, '').trim();
+    // Use KM normalize helper for PEM quirks ( \n\r only from curl/file/endpoint - ensures exact match)
+    const normHeaderKey = km.normalizeKey(deviceKey || '');
+    const normDeviceKey = km.normalizeKey(km.getPublicKey());
     if (normHeaderKey && normHeaderKey !== normDeviceKey) {
       throw new Error('Invalid x-device-key header (mismatch with device key)');
     }
@@ -64,8 +64,11 @@ export class VotingChainSDK implements VotingChainEvents {
   // Extended for API: validate x-device-key + x-nonce headers
   async voteOnSubmission(submissionId: string, value: number, deviceKey?: string, nonce?: number): Promise<void> {
     const km = this.chain.getKeyManager();
-    // Validate key header
-    if (deviceKey && deviceKey !== km.getPublicKey()) {
+    // Validate key header (norm for PEM)
+    // Normalize for PEM header quirks (newlines from curl/file)
+    const normHeaderKey = deviceKey ? deviceKey.replace(/\\n|\n|\r|\s/g, '').trim() : '';
+    const normDeviceKey = km.getPublicKey().replace(/\\n|\n|\r|\s/g, '').trim();
+    if (normHeaderKey && normHeaderKey !== normDeviceKey) {
       throw new Error('Invalid x-device-key header (mismatch with device key)');
     }
     // Validate/use nonce
@@ -105,6 +108,16 @@ export class VotingChainSDK implements VotingChainEvents {
   // Expose P2P multiaddr for testing
   getP2PMultiaddr(): string | undefined {
     return this.p2p.getMultiaddr();
+  }
+
+  // Expose device public key for API clients/headers (ensures validation works with correct key from /device-key)
+  getDevicePublicKey(): string {
+    return this.chain.getKeyManager().getPublicKey();
+  }
+
+  // Normalized for header compat (PEM quirks)
+  getNormalizedDeviceKey(): string {
+    return this.chain.getKeyManager().normalizeKey(this.getDevicePublicKey());
   }
 
   // For mobile/RN: async shutdown

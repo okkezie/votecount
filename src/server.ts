@@ -30,8 +30,8 @@ app.post('/api/submit', async (req, res) => {
     if (!deviceKey || isNaN(nonce)) {
       return res.status(401).json({ error: 'Missing x-device-key or x-nonce header (auth required)' });
     }
-    // Normalize PEM key header (multi-line from file/curl; remove newlines/whitespace for robust compare)
-    deviceKey = deviceKey.replace(/\\n|\n|\r|\s/g, '').trim();
+    // Normalize PEM key header using KM helper ( \n\r only from file/curl/endpoint; ensures exact match w/ /device-key)
+    deviceKey = sdk['chain'].getKeyManager().normalizeKey(deviceKey);
     const payload = req.body;  // original: {stateId, pollingUnitId, electionId, office, partyVotes, totalVotes, invalidVotes, submitterId}
     // Drop submitterId (use header key), infer unitId
     const { submitterId, ...data } = payload;
@@ -51,8 +51,8 @@ app.post('/api/vote', async (req, res) => {
     if (!deviceKey || isNaN(nonce)) {
       return res.status(401).json({ error: 'Missing x-device-key or x-nonce header (auth required)' });
     }
-    // Normalize PEM key header (multi-line from file/curl; remove newlines/whitespace for robust compare)
-    deviceKey = deviceKey.replace(/\\n|\n|\r|\s/g, '').trim();
+    // Normalize PEM key header using KM helper ( \n\r only from file/curl/endpoint; ensures exact match w/ /device-key)
+    deviceKey = sdk['chain'].getKeyManager().normalizeKey(deviceKey);
     const { submissionId, voterId, value } = req.body;  // original payload
     // Drop voterId, pass headers for validation
     await sdk.voteOnSubmission(submissionId, value, deviceKey, nonce);
@@ -92,11 +92,13 @@ app.post('/api/set-online', (req, res) => {
 
 // New endpoint: return device public key (for client header use; ensures validation works with correct key)
 app.get('/api/device-key', (req, res) => {
-  // Access via SDK/keyManager (public only)
-  const deviceKey = sdk['chain'].getKeyManager().getPublicKey();  // internal access for endpoint; simulates secure expose
+  // Use public SDK methods (raw + normalized for clients/headers; no internal hack)
+  const deviceKey = sdk.getDevicePublicKey();
+  const normKey = sdk.getNormalizedDeviceKey();
   res.json({ 
     publicKey: deviceKey, 
-    note: 'Use in x-device-key header for /submit|/vote; validation enforced by SDK' 
+    normalized: normKey,  // for header use/debug; ensures match
+    note: 'Use in x-device-key header for /submit|/vote; validation enforced by SDK (PEM normalized)' 
   });
 });
 

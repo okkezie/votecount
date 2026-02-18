@@ -75,6 +75,16 @@ export class DeviceKeyManager {
     return true;
   }
 
+  // Normalize PEM key for header compare (strip ALL whitespace/newlines; ensures /device-key value == header)
+  // Debug: full \s strip makes consistent non-empty base64+markers string for exact match (curl/endpoint/file)
+  static normalizeKey(key: string): string {
+    return (key || '').replace(/\s/g, '').trim();
+  }
+
+  normalizeKey(key: string): string {
+    return DeviceKeyManager.normalizeKey(key);
+  }
+
   // Sign transaction data with private key (ECDSA)
   signData(data: object): string {
     const sign = crypto.createSign('SHA256');

@@ -102,6 +102,14 @@ class DeviceKeyManager {
         this.saveKeyState(this.keyPair);
         return true;
     }
+    // Normalize PEM key for header compare (strip ALL whitespace/newlines; ensures /device-key value == header)
+    // Debug: full \s strip makes consistent non-empty base64+markers string for exact match (curl/endpoint/file)
+    static normalizeKey(key) {
+        return (key || '').replace(/\s/g, '').trim();
+    }
+    normalizeKey(key) {
+        return DeviceKeyManager.normalizeKey(key);
+    }
     // Sign transaction data with private key (ECDSA)
     signData(data) {
         const sign = crypto.createSign('SHA256');
