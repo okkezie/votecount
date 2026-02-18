@@ -30,5 +30,6 @@ review/
 
 # Hypothesis
 .hypothesis/
-
+data/
 node_modules/
+coverage/
