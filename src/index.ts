@@ -1,124 +1,136 @@
 import Fastify from 'fastify';
-import { Blockchain } from './blockchain/Blockchain';
+import { VotingChainSDK } from './voting-chain-sdk';
 import { 
-  SubmissionSchema, 
-  VoteSchema, 
+  SubmissionBodySchema, 
+  VoteBodySchema, 
   PollingUnitIdSchema,
-  Submission,
-  Vote,
   ConsensusResult 
 } from './types';
+import { DeviceKeyManager } from './security';  // static normalize for x-header-key
 
-// Initialize Fastify with logging
+// Fastify server refactored to v2 API endpoints/contract (/api/*), retain main's Zod validation, error handling, export for tests
+// Headers: x-header-key (task: place of ids for validations/dupe detect), x-nonce
+// SDK + blockchain handles offline, sync, rich Submission etc.
+// Singleton SDK
+
 const fastify = Fastify({ logger: true });
 
-// Singleton blockchain instance (local, in-memory with file persist)
-const blockchain = new Blockchain();
+const sdk = new VotingChainSDK();
 
-// Basic error handler
-// Note: in Fastify v4+, error param is unknown; use type guard for strict TS
+// Basic error handler retained from main
 fastify.setErrorHandler((error, request, reply) => {
   fastify.log.error(error);
   const errorMessage = error instanceof Error ? error.message : 'Unknown error';
   reply.status(500).send({ error: errorMessage });
 });
 
-// POST /submit - create submission (validated, add to blockchain)
-// Enhanced:
-// - Zod + totals check (updated schema: requires stateId/office, partyVotes/party)
-// - Dedup: own dupe exact sub → 400 error
-// - If other user has exact same → auto-upvote it (as voterId=submitterId, value=1) instead of dupe sub
-// Response adapts: 'submission' for new, or 'vote' + msg for auto-upvote case
-// Errors (incl. vote dupe from auto-upvote) return 400
-// Aligns with updated Submission (stateId, office, partyVotes)
-fastify.post<{ Body: Omit<Submission, 'id' | 'submittedAt'> }>('/submit', async (request, reply) => {
-  try {
-    // Zod validation (basic schema)
-    const validated = SubmissionSchema.parse(request.body);
-    const block = blockchain.createSubmission(validated);
+// REST endpoints from v2, adapted to Fastify + x-header-key
+// Retain main validations/dupe etc via underlying blockchain
 
-    // transactions[0] always exists (one tx/block); runtime check for sub vs auto-upvote vote
-    const tx = block.transactions[0]!;
-    if (tx.type === 'submission') {
-      // New sub added
-      return reply.code(201).send({ 
-        message: 'Submission added to blockchain', 
-        block,
-        submission: tx.data // the created submission
-      });
-    } else {
-      // Auto-upvote case (transaction is a vote)
-      return reply.code(200).send({ 
-        message: 'Duplicate submission by another user detected; auto-upvoted existing', 
-        block,
-        vote: tx.data, // the auto-upvote
-        existingSubmissionId: (tx.data as any).submissionId
-      });
+fastify.post('/api/init', async (request, reply) => {
+  await sdk.init();
+  return reply.send({ status: 'initialized' });
+});
+
+// POST /api/submit : body election (SubmissionBodySchema from main), no submitterId; x-header-key + x-nonce for id/dupe
+fastify.post<{ Body: any }>('/api/submit', async (request, reply) => {
+  try {
+    let deviceKey = request.headers['x-header-key'] as string;  // task req: x-header-key for validations/duplicate submissions
+    const nonce = parseInt((request.headers['x-nonce'] as string) || '0');
+    if (!deviceKey || isNaN(nonce)) {
+      return reply.code(401).send({ error: 'Missing x-header-key or x-nonce header (auth required)' });
     }
-  } catch (error) {
-    // Zod, dupe-own-sub, or auto-upvote-vote errors → 400
-    // (e.g. if submitter already voted on the matched sub)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    return reply.code(400).send({ error: errorMessage });
+    // Normalize PEM quirks from header/curl (KM helper)
+    deviceKey = DeviceKeyManager.normalizeKey(deviceKey);
+    const payload = request.body as any;  // election data (stateId etc; Zod in KM/blockchain)
+    const unitId = payload.pollingUnitId || 'default';
+    // SDK + blockchain retain main dupe/auto-upvote etc
+    await sdk.submitResult(payload, unitId, deviceKey, nonce);
+    return reply.send({ status: 'queued/submitted', unitId });
+  } catch (err) {
+    return reply.code(400).send({ error: (err as Error).message });
   }
 });
 
-// POST /vote - add vote on submission (validated, add to blockchain)
-// Now includes blockchain-level checks (via createVote):
-// - Submission must exist
-// - One vote max per (voterId, submissionId) pair
-// Errors (Zod or validation) return 400
-fastify.post<{ Body: Omit<Vote, 'id' | 'votedAt'> }>('/vote', async (request, reply) => {
+// POST /api/vote : similar, no voterId; header for key/dupe
+fastify.post<{ Body: any }>('/api/vote', async (request, reply) => {
   try {
-    // Zod validation (basic schema)
-    const validated = VoteSchema.parse(request.body);
-    const block = blockchain.createVote(validated);
-    // transactions[0] always exists by design (one tx/block); ! for TS
-    const vote = block.transactions[0]!.data;
-    // Narrow to ensure it's vote type (simple runtime ok for minimal)
-    return reply.code(201).send({ 
-      message: 'Vote added to blockchain', 
-      block,
-      vote
-    });
-  } catch (error) {
-    // Zod errors and custom are Error instances; unknown handled by casting for simplicity
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    return reply.code(400).send({ error: errorMessage });
+    let deviceKey = request.headers['x-header-key'] as string;
+    const nonce = parseInt((request.headers['x-nonce'] as string) || '0');
+    if (!deviceKey || isNaN(nonce)) {
+      return reply.code(401).send({ error: 'Missing x-header-key or x-nonce header (auth required)' });
+    }
+    deviceKey = DeviceKeyManager.normalizeKey(deviceKey);
+    const body = request.body as any;  // {submissionId, value}
+    const { submissionId, value } = body;
+    await sdk.voteOnSubmission(submissionId, value, deviceKey, nonce);
+    return reply.send({ status: 'vote queued' });
+  } catch (err) {
+    return reply.code(400).send({ error: (err as Error).message });
   }
 });
 
-// GET /results/:unit - get submissions, votes, consensus for pollingUnitId
-fastify.get<{ Params: { unit: string } }>('/results/:unit', async (request, reply) => {
+// GET /api/results/:unitId : merged ConsensusResult
+fastify.get<{ Params: { unitId: string } }>('/api/results/:unitId', async (request, reply) => {
   try {
-    // Validate param
-    const unit = PollingUnitIdSchema.parse(request.params.unit);
-    const results: ConsensusResult = blockchain.getResultsForUnit(unit);
+    const unitId = PollingUnitIdSchema.parse(request.params.unitId);
+    const results: ConsensusResult = sdk.getResults(unitId);
     return reply.send(results);
   } catch (error) {
-    // Zod parse errors are Error; handle unknown for strict TS
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return reply.code(400).send({ error: errorMessage });
   }
 });
 
-// GET /chain - full blockchain
-fastify.get('/chain', async (request, reply) => {
-  return reply.send(blockchain.getChain());
+// GET /api/chain
+fastify.get('/api/chain', async (request, reply) => {
+  // Expose for tests (internal chain)
+  return reply.send(sdk['chain'].getChain());
 });
 
-// GET /validate - chain integrity check
-fastify.get('/validate', async (request, reply) => {
-  const valid = blockchain.validateChain();
+// POST /api/sync : P2P sync retained
+fastify.post('/api/sync', async (request, reply) => {
+  try {
+    const { peers } = request.body as { peers: string[] };
+    await sdk.syncWithPeers(peers);
+    return reply.send({ status: 'sync complete' });
+  } catch (err) {
+    return reply.code(500).send({ error: (err as Error).message });
+  }
+});
+
+// POST /api/set-online : offline toggle
+fastify.post('/api/set-online', async (request, reply) => {
+  const { online } = request.body as { online: boolean };
+  sdk.setOnline(online);
+  return reply.send({ online });
+});
+
+// GET /api/device-key : get key for x-header-key header
+fastify.get('/api/device-key', async (request, reply) => {
+  const deviceKey = sdk.getDevicePublicKey();
+  const normKey = sdk.getNormalizedDeviceKey();
+  return reply.send({ 
+    publicKey: deviceKey, 
+    normalized: normKey,  // use directly in x-header-key
+    note: 'Include x-header-key: <normalized> and x-nonce in /api/submit|/vote'
+  });
+});
+
+// Compat /api/validate
+fastify.get('/api/validate', async (request, reply) => {
+  const valid = sdk['chain'].validateChain();
   return reply.send({ valid });
 });
 
-// Start server (only if run directly, e.g. not imported in tests)
+// Start server
 const start = async () => {
   try {
     await fastify.listen({ port: 3000, host: '0.0.0.0' });
+    await sdk.init();
     console.log('Server listening on http://localhost:3000');
-    console.log('Blockchain stored in ./chain.json');
+    console.log('Blockchain + offline/P2P/sync stored in ./chain.json, ./keys.json');
+    console.log('Use x-header-key and x-nonce for API requests (replaces voter/submitter ids)');
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);
@@ -126,9 +138,10 @@ const start = async () => {
 };
 
 // Export app for tests (inject) + conditional run
-// Export blockchain singleton for test reset
+// Export sdk (pattern v2), blockchain alias for test reset/compat
 export default fastify;
-export { blockchain };
+export { sdk };
+export const blockchain = (sdk as any)['chain'];  // for tests expecting blockchain.reset etc.
 
 if (require.main === module) {
   start();

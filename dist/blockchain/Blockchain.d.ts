@@ -1,21 +1,30 @@
-import { Block, Transaction, Submission, Vote } from '../types';
+import { Block, Submission, Vote, ConsensusResult } from '../types';
+import { DeviceKeyManager } from '../security';
 export declare class Blockchain {
-    private chain;
+    private chainData;
+    private events;
+    private online;
+    private miningQueue;
+    private keyManager;
     constructor();
-    private createGenesisBlock;
-    getLatestBlock(): Block;
-    addTransaction(transaction: Transaction): Block;
-    createSubmission(submissionData: Omit<Submission, 'id' | 'submittedAt'>): Block;
-    createVote(voteData: Omit<Vote, 'id' | 'votedAt'>): Block;
+    getKeyManager(): DeviceKeyManager;
+    private mineBlock;
+    private getLatestBlock;
+    private addBlock;
+    addSubmission(submission: Submission): Promise<void>;
+    addVote(vote: Vote): Promise<void>;
+    private processQueues;
     getChain(): Block[];
+    replaceChain(newChain: Block[]): boolean;
+    setOnline(online: boolean): void;
+    on(event: string, listener: (...args: any[]) => void): void;
+    emit(event: string, ...args: any[]): void;
+    private isDuplicateNonce;
     hasSubmission(submissionId: string): boolean;
-    hasVoteFromVoter(voterId: string, submissionId: string): boolean;
-    findMatchingSubmission(submissionData: Omit<Submission, 'id' | 'submittedAt' | 'submitterId'>): Submission | null;
-    getResultsForUnit(pollingUnitId: string): {
-        submissions: Submission[];
-        votes: Vote[];
-        consensusSubmission: Submission | null;
-    };
+    hasVoteFromPublicKey(publicKey: string, submissionId: string): boolean;
+    findMatchingSubmission(submission: Submission): Submission | null;
+    private getAllDataForUnit;
+    getResults(pollingUnitId: string): ConsensusResult;
     validateChain(): boolean;
     reset(): void;
 }

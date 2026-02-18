@@ -1,74 +1,148 @@
 import { z } from 'zod';
 
-// Core entities
-// Updated Submission:
-// - Added stateId (for state-level tracking, e.g. "CA", "NY")
-// - Added office (contested office, e.g. "President", "Governor", "Senate")
-// - Renamed candidateVotes → partyVotes; "candidate" → "party" (for party-based voting aggregation)
+// Merged types: retain best from main (detailed election Submission with stateId/office/partyVotes, validations) + v2 (security, offline, P2P)
+// - Use publicKey (from x-header-key) in place of submitterId/voterId for identity, dups, validations
+// - Submission: flattened election fields (main) + v2 security fields (sig, nonce, timestamp)
+// - Vote similar; value allows -1/0/1 from v2
+// - Block/ChainData for v2 offline/queues/sync; txns direct (not wrapped)
+// - Consensus merge: main's consensusSubmission + v2's verified/net/agg
+// - Schemas for API body: election fields only (no ids/keys; headers provide), Zod validation retained+enhanced
+// - unitId alias: pollingUnitId for compatibility
+
+// Security & Device
+export interface KeyPair {
+  publicKey: string;
+  privateKey: string;
+}
+
+// Core entities - combined
 export interface Submission {
   id: string;
-  stateId: string;  // e.g. "CA" for California
-  pollingUnitId: string;
+  // Main's election fields retained for rich validations/submission contract
+  stateId: string;  // e.g. "CA"
+  pollingUnitId: string;  // maps to v2 unitId for grouping/results
   electionId: string;
-  office: string;  // contested office/position
-  partyVotes: { party: string; votes: number }[];  // renamed from candidateVotes
+  office: string;  // e.g. "Governor"
+  partyVotes: { party: string; votes: number }[];  // party-based from main
   totalVotes: number;
   invalidVotes: number;
-  submitterId: string;
-  submittedAt: string;
+  // v2 timestamp + security (replaces submitterId)
+  timestamp: number;
+  submittedAt: string;  // ISO from main for compat
+  publicKey: string;  // from x-header-key
+  signature: string;
+  nonce: number;
 }
 
 export interface Vote {
   id: string;
   submissionId: string;
-  voterId: string;
-  value: 1 | -1;
-  votedAt: string;
+  // v2 value range + security (replaces voterId)
+  value: number;  // -1/0/1 from v2, compat main 1/-1
+  timestamp: number;
+  votedAt: string;  // ISO from main
+  publicKey: string;  // from x-header-key
+  signature: string;
+  nonce: number;
 }
 
-// Transaction types for blockchain (union)
-export type Transaction = 
-  | { type: 'submission'; data: Submission }
-  | { type: 'vote'; data: Vote };
+export type Transaction = Submission | Vote;  // direct from v2 (simpler)
 
-// Blockchain block as specified
 export interface Block {
   index: number;
-  timestamp: string;
-  transactions: Transaction[];
+  timestamp: number;  // number from v2 for compat PoW/validate
+  transactions: Transaction[];  // direct txns (v2 style; no wrapper)
   previousHash: string;
-  nonce: number;
   hash: string;
+  nonce: number;
 }
 
-// For API responses etc.
+// For offline mode, queues from v2
+export interface ChainData {
+  chain: Block[];
+  pendingSubmissions: Submission[];
+  pendingVotes: Vote[];
+  nonceCounter: number;  // anti-dupe
+}
+
+// Merged response: main consensus + v2 verified/agg
 export interface ConsensusResult {
-  submissions: Submission[];
+  submissions: (Submission & { netScore?: number; verified?: boolean })[];
   votes: Vote[];
-  // submission with most net positive votes (null if no submission has net > 0)
+  // From main: max net positive consensus sub (null if <=0)
   consensusSubmission: Submission | null;
+  // From v2
+  verified: boolean;  // overall or per-sub net>=3
+  netScore: number;
+  aggregatedResult: any;  // e.g. summed verified partyVotes
 }
 
 // Zod schemas for validation
-// Updated to require stateId + office, use partyVotes {party: ...} instead of candidateVotes
-export const SubmissionSchema = z.object({
-  stateId: z.string().min(1),  // required for state tracking
+// API body schemas (from main, no id/key fields - headers provide publicKey/nonce for dups/validations)
+export const SubmissionBodySchema = z.object({
+  // Retain main's detailed election validation (stateId, office, partyVotes, totals check in logic)
+  stateId: z.string().min(1),
   pollingUnitId: z.string().min(1),
   electionId: z.string().min(1),
-  office: z.string().min(1),  // e.g. "President", "Governor"
-  partyVotes: z.array(z.object({  // renamed; party instead of candidate
+  office: z.string().min(1),
+  partyVotes: z.array(z.object({
     party: z.string().min(1),
     votes: z.number().int().nonnegative(),
   })),
   totalVotes: z.number().int().nonnegative(),
   invalidVotes: z.number().int().nonnegative(),
-  submitterId: z.string().min(1),
+  // submitterId dropped; use header x-header-key
+});
+
+export const VoteBodySchema = z.object({
+  submissionId: z.string().min(1),  // uuid
+  value: z.number().min(-1).max(1),  // v2 range + main
+  // voterId dropped; header provides
+});
+
+export const PollingUnitIdSchema = z.string().min(1);  // main/v2 unitId compat
+
+// v2 schemas for internal (full with sig etc, used in blockchain validate)
+export const SubmissionSchema = z.object({
+  id: z.string().min(1),  // uuid
+  stateId: z.string().min(1),
+  pollingUnitId: z.string().min(1),
+  electionId: z.string().min(1),
+  office: z.string().min(1),
+  partyVotes: z.array(z.object({ party: z.string().min(1), votes: z.number().int().nonnegative() })),
+  totalVotes: z.number().int().nonnegative(),
+  invalidVotes: z.number().int().nonnegative(),
+  timestamp: z.number().positive(),
+  submittedAt: z.string(),
+  publicKey: z.string(),
+  signature: z.string(),
+  nonce: z.number().nonnegative(),
 });
 
 export const VoteSchema = z.object({
+  id: z.string().min(1),
   submissionId: z.string().min(1),
-  voterId: z.string().min(1),
-  value: z.union([z.literal(1), z.literal(-1)]),
+  value: z.number().min(-1).max(1),
+  timestamp: z.number().positive(),
+  votedAt: z.string(),
+  publicKey: z.string(),
+  signature: z.string(),
+  nonce: z.number().nonnegative(),
 });
 
-export const PollingUnitIdSchema = z.string().min(1);
+export const BlockSchema = z.object({
+  index: z.number().nonnegative(),
+  timestamp: z.number().positive(),
+  transactions: z.array(z.union([SubmissionSchema, VoteSchema])),
+  previousHash: z.string(),
+  hash: z.string(),
+  nonce: z.number().nonnegative(),
+});
+
+// Events for SDK
+export type VotingEvent = 'newBlock' | 'syncComplete' | 'error' | 'queueProcessed';
+
+export interface VotingChainEvents {
+  on(event: VotingEvent, listener: (...args: any[]) => void): void;
+  emit(event: VotingEvent, ...args: any[]): void;
+}

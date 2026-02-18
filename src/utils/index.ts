@@ -1,13 +1,20 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { Block } from '../types';
+import type { Block, ChainData, Transaction, Submission, Vote } from '../types';
+import { BlockSchema } from '../types';  // value for Zod in validate
 
-// Path for local blockchain storage
-const CHAIN_FILE = path.join(__dirname, '../../chain.json');
+// Merged utils: best from main (mineBlock, load/saveChain compat for tests, getTimestamp, isChainValid) + v2 (load/saveChainData for offline/ChainData, SimpleEventEmitter, isValidBlock etc, calculateHash flexible)
+// - Persist: chain.json at root (main) wrapping ChainData (v2 offline/pending); no data/ dir for simplicity/optimal
+// - Genesis: timestamp number (v2) but compat ISO string in tests via getTimestamp
+// - Exports keep main names for test structure; internal use ChainData
+// - Retain PoW "000", SHA hash, id, validate integrity
 
-// Utility: SHA-256 hash using crypto
-export function calculateHash(block: Omit<Block, 'hash'>): string {
+// Root persist (no sub data/ for optimal single file; keys will be in security)
+const CHAIN_FILE = path.join(process.cwd(), 'chain.json');
+
+// calculateHash: flexible for Block/Omit/v2 compat (accepts any for timestamp string/number)
+export const calculateHash = (block: Block | Omit<Block, 'hash'> | any): string => {
   const data = JSON.stringify({
     index: block.index,
     timestamp: block.timestamp,
@@ -16,90 +23,152 @@ export function calculateHash(block: Omit<Block, 'hash'>): string {
     nonce: block.nonce,
   });
   return crypto.createHash('sha256').update(data).digest('hex');
-}
+};
 
-// Generate unique ID using crypto
-export function generateId(): string {
-  return crypto.randomUUID();
-}
+export const isValidHash = (hash: string): boolean => {
+  return hash.startsWith('000');  // PoW from v2/main
+};
 
-// Get current timestamp ISO string
-export function getTimestamp(): string {
-  return new Date().toISOString();
-}
+// isValidBlock: v2 + Zod + PoW/link (for blockchain internal)
+export const isValidBlock = (block: Block, previousBlock: Block): boolean => {
+  const parsed = BlockSchema.safeParse(block);
+  if (!parsed.success) return false;
+  // Calc hash ignoring hash field
+  const hash = calculateHash({ ...block, hash: '' as any });
+  if (hash !== block.hash) return false;
+  if (!isValidHash(block.hash)) return false;  // except genesis handled outside
+  if (block.previousHash !== previousBlock.hash) return false;
+  if (block.index !== previousBlock.index + 1) return false;
+  return true;
+};
 
-// Proof-of-work: find nonce so hash starts with '000'
-export function mineBlock(block: Omit<Block, 'hash'>): Block {
-  let nonce = 0;
-  let hash = '';
-  while (!hash.startsWith('000')) {
-    nonce++;
-    const blockToHash = { ...block, nonce };
-    hash = calculateHash(blockToHash);
-  }
-  return { ...block, nonce, hash };
-}
-
-// Persistence: load chain from JSON file or return genesis
-export function loadChain(): Block[] {
-  if (fs.existsSync(CHAIN_FILE)) {
-    try {
-      const data = fs.readFileSync(CHAIN_FILE, 'utf8');
-      return JSON.parse(data) as Block[];
-    } catch (error) {
-      console.error('Error loading chain, starting fresh:', error);
-    }
-  }
-  return [createGenesisBlock()];
-}
-
-// Save chain to JSON file
-export function saveChain(chain: Block[]): void {
-  try {
-    fs.writeFileSync(CHAIN_FILE, JSON.stringify(chain, null, 2));
-  } catch (error) {
-    console.error('Error saving chain:', error);
-  }
-}
-
-// Create genesis block
-function createGenesisBlock(): Block {
-  const genesis: Omit<Block, 'hash'> = {
-    index: 0,
-    timestamp: getTimestamp(),
-    transactions: [],
-    previousHash: '0',
-    nonce: 0,
-  };
-  return { ...genesis, hash: calculateHash(genesis) }; // Note: may not start with 000, but ok for genesis
-}
-
-// Validate chain integrity (simple)
-// Note: with noUncheckedIndexedAccess: true, use ! assertions (safe in this loop)
-export function isChainValid(chain: Block[]): boolean {
+// isValidChain: v2 style loop + main's checks (full compat)
+export const isValidChain = (chain: Block[]): boolean => {
+  if (chain.length === 0) return true;
+  // genesis check loose; ! safe post length check
   for (let i = 1; i < chain.length; i++) {
-    const current = chain[i]!;
-    const previous = chain[i - 1]!;
-
-    // Recalculate hash
-    const recalculatedHash = calculateHash({
-      index: current.index,
-      timestamp: current.timestamp,
-      transactions: current.transactions,
-      previousHash: current.previousHash,
-      nonce: current.nonce,
-    });
-    if (current.hash !== recalculatedHash) {
-      return false;
-    }
-    // Check hash starts with 000 (except genesis)
-    if (i > 0 && !current.hash.startsWith('000')) {
-      return false;
-    }
-    // Check chain link
-    if (current.previousHash !== previous.hash) {
+    if (!isValidBlock(chain[i]!, chain[i - 1]!)) {
       return false;
     }
   }
   return true;
+};
+
+// isChainValid: alias/export for main tests/utils.test compat
+export function isChainValid(chain: Block[]): boolean {
+  return isValidChain(chain);
 }
+
+// Persistence: ChainData (v2 for offline/pending/queues) at root chain.json (main)
+export const loadChainData = (): ChainData => {
+  if (fs.existsSync(CHAIN_FILE)) {
+    try {
+      const data = JSON.parse(fs.readFileSync(CHAIN_FILE, 'utf8'));
+      // Migrate if old main format (array): wrap to ChainData
+      if (Array.isArray(data)) {
+        return {
+          chain: data,
+          pendingSubmissions: [],
+          pendingVotes: [],
+          nonceCounter: 0,
+        };
+      }
+      return data as ChainData;
+    } catch (error) {
+      console.error('Error loading chain data, starting fresh:', error);
+    }
+  }
+  // Fresh genesis via v2 style (number ts)
+  return createGenesisChainData();
+};
+
+export const saveChainData = (data: ChainData): void => {
+  try {
+    fs.writeFileSync(CHAIN_FILE, JSON.stringify(data, null, 2));
+  } catch (error) {
+    console.error('Error saving chain data:', error);
+  }
+};
+
+// Compat wrappers for main tests/Blockchain (export loadChain returns chain arr)
+export function loadChain(): Block[] {
+  return loadChainData().chain;
+}
+
+export function saveChain(chain: Block[]): void {
+  const data: ChainData = {
+    chain,
+    pendingSubmissions: [],
+    pendingVotes: [],
+    nonceCounter: 0,
+  };
+  saveChainData(data);
+}
+
+// Genesis for ChainData
+function createGenesisChainData(): ChainData {
+  const genesisTimestamp = Date.now();
+  const genesis: Block = {
+    index: 0,
+    timestamp: genesisTimestamp,
+    transactions: [],
+    previousHash: '0',
+    hash: calculateHash({ index: 0, timestamp: genesisTimestamp, transactions: [], previousHash: '0', nonce: 0 } as any),
+    nonce: 0,
+  };
+  return { chain: [genesis], pendingSubmissions: [], pendingVotes: [], nonceCounter: 0 };
+}
+
+// Compat genesis creator if needed
+function createGenesisBlock(): Block {
+  return createGenesisChainData().chain[0]!;
+}
+
+// Generate unique ID (same both)
+export function generateId(): string {
+  return crypto.randomUUID();
+}
+
+// Get ISO timestamp (main compat for submittedAt/votedAt)
+export function getTimestamp(): string {
+  return new Date().toISOString();
+}
+
+// Proof-of-work mineBlock: main style + v2 (accepts Omit, returns full Block; PoW "000")
+export function mineBlock(block: Omit<Block, 'hash'>): Block {
+  let nonce = 0;
+  let hash = '';
+  // Use number ts; if string convert for calc compat
+  const ts = typeof block.timestamp === 'string' ? Date.parse(block.timestamp) : block.timestamp;
+  const blockBase = { ...block, timestamp: ts };
+  while (!hash.startsWith('000')) {
+    nonce++;
+    const blockToHash = { ...blockBase, nonce };
+    hash = calculateHash(blockToHash);
+  }
+  return { ...blockBase, nonce, hash } as Block;
+}
+
+// SimpleEventEmitter from v2 for events in SDK/Blockchain/P2P
+export class SimpleEventEmitter {
+  private listeners: Map<string, Array<(...args: any[]) => void>> = new Map();
+
+  on(event: string, listener: (...args: any[]) => void): void {
+    if (!this.listeners.has(event)) {
+      this.listeners.set(event, []);
+    }
+    this.listeners.get(event)!.push(listener);
+  }
+
+  emit(event: string, ...args: any[]): void {
+    const ls = this.listeners.get(event) || [];
+    ls.forEach(l => l(...args));
+  }
+}
+
+// Other v2 helpers if needed (queues stub)
+export const loadQueues = (): { submissions: Submission[]; votes: Vote[] } => {
+  // Integrated in ChainData; stub for compat
+  return { submissions: [], votes: [] };
+};
+

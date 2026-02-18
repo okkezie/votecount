@@ -1,17 +1,21 @@
-# Local Blockchain-based Voting Results Aggregation API
+# VotingChain - Device-Local Blockchain Voting Aggregation with Offline, P2P Sync & SDK
 
-A minimal, complete, standalone backend API for a custom blockchain-based voting results aggregation system that runs entirely locally on a single device.
+Refactored optimal single implementation: combines best from main app (API validations, Zod, dupe/auto-upvote for submissions/votes, election Submission fields party/state/office, test structure) + v2 (SDK pattern, offline toggle/queues, chain syncing/merge resolution, P2P via libp2p, security keys).
+
+- Use x-header-key (replaces voterId/submitterId) + x-nonce for auth/validations/dupe detection.
+- Retains main validations/dupe/submission rules, v2 API endpoints/contract (/api/*), offline, sync, SDK.
+- Fastify server, rich types, persist ./chain.json ./keys.json .
 
 ## Features
-- Custom lightweight blockchain implemented from scratch (using Node.js `crypto` for SHA-256).
-- Proof-of-Work: blocks mined until hash starts with "000".
-- Persistent storage: `./chain.json`.
-- Entities: `Submission` (aggregated election results; incl. stateId, office, partyVotes), `Vote` (up/down vote on submissions).
-- Operations: submit results (dedup/auto-upvote), vote, get results with simple consensus (most net-positive submission), chain ops.
-- REST API using Fastify + Zod for validation.
-- All local: no auth, no P2P, no external deps beyond Fastify/Zod.
+- Custom lightweight blockchain (SHA-256 PoW "000", merged logic).
+- Offline mode/toggle, queuing, async mine.
+- P2P sync + conservative merge (longest/TS, no data loss).
+- Device ECDSA keys/sig/nonce via x-header-key , security.
+- Submission/Vote with election details + security.
+- Consensus: max net positive + verified (>=3).
+- SDK + Fastify API , Zod val , tests.
 
-Suitable for embedding in Electron, Tauri, React Native, etc.
+Suitable for local, mobile (RN), embed.
 
 ## Setup & Run
 ```bash

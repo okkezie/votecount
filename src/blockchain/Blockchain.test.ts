@@ -1,5 +1,6 @@
 import { Blockchain } from './Blockchain';
 import { Submission, Vote } from '../types';
+import { DeviceKeyManager } from '../security';
 import * as fs from 'fs';
 import * as path from 'path';
 
