@@ -1,0 +1,48 @@
+{
+  "chain": [
+    {
+      "index": 0,
+      "timestamp": 1771441790117,
+      "transactions": [],
+      "previousHash": "0",
+      "hash": "bfb78e6014c9636ee1b0567f9fdc5511b5638f75ad23a824db253e4f3a5d8e8d",
+      "nonce": 0
+    },
+    {
+      "index": 1,
+      "timestamp": 1771441828009,
+      "transactions": [
+        {
+          "id": "4b1c129f-eb81-4068-8d20-7b6e818510c0",
+          "stateId": "CA",
+          "pollingUnitId": "PU001",
+          "electionId": "ELEC2024",
+          "office": "Governor",
+          "partyVotes": [
+            {
+              "party": "Dem",
+              "votes": 150
+            },
+            {
+              "party": "Rep",
+              "votes": 100
+            }
+          ],
+          "totalVotes": 260,
+          "invalidVotes": 10,
+          "timestamp": 1771441827980,
+          "submittedAt": "2026-02-18T19:10:27.980Z",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAELzrF6XB5LK2g86ularIVgfWSfcdaDlnE\nqMnON4DRh1VgM8bUEyV8mDLSXZftq5FXqpY0oW8jiKhM/wQ3YHHz5g==\n-----END PUBLIC KEY-----\n",
+          "signature": "MEQCICuilUIfRXfSJDYT6B4m2ZWjEGEd8iHHH9Sm8iQ9a0OxAiBSXICl+ZTMrZ6WxbVl6AeiiIDV9Ha0gY1Nu1CP+FCWnA==",
+          "nonce": 12
+        }
+      ],
+      "previousHash": "bfb78e6014c9636ee1b0567f9fdc5511b5638f75ad23a824db253e4f3a5d8e8d",
+      "nonce": 675,
+      "hash": "0009e5e5887a53f114b1d0515bb080bf49500d9aca8f5663176cf8c0e2a3cd73"
+    }
+  ],
+  "pendingSubmissions": [],
+  "pendingVotes": [],
+  "nonceCounter": 1
+}

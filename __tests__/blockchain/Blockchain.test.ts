@@ -122,7 +122,7 @@ describe('Blockchain', () => {
     it('findMatchingSubmission matches exact content (new fields, sorted parties; by election)', async () => {
       const subData = createSampleSubData({ partyVotes: [{ party: 'Rep', votes: 100 }, { party: 'Dem', votes: 150 }] });  // unsorted
       await blockchain.createSubmission(subData);
-      const match = blockchain.findMatchingSubmission({ ...subData, publicKey: '', ... } as any);  // full for match , ignores key
+      const match = blockchain.findMatchingSubmission({ ...subData, publicKey: '', signature: '', nonce: 0, id: '', timestamp: 0, submittedAt: '' } as any);  // full for match , ignores security fields/key
       expect(match).not.toBeNull();
       // Order in stored may vary; check contains party
       expect(match!.partyVotes.some(p => p.party === 'Dem')).toBe(true);
@@ -130,7 +130,7 @@ describe('Blockchain', () => {
 
     it('findMatchingSubmission returns null for no match', () => {
       const subData = createSampleSubData();
-      expect(blockchain.findMatchingSubmission({ ...subData, publicKey: '', ... } as any)).toBeNull();
+      expect(blockchain.findMatchingSubmission({ ...subData, publicKey: '', signature: '', nonce: 0, id: '', timestamp: 0, submittedAt: '' } as any)).toBeNull();
     });
   });
 
