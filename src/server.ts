@@ -90,6 +90,16 @@ app.post('/api/set-online', (req, res) => {
   res.json({ online });
 });
 
+// New endpoint: return device public key (for client header use; ensures validation works with correct key)
+app.get('/api/device-key', (req, res) => {
+  // Access via SDK/keyManager (public only)
+  const deviceKey = sdk['chain'].getKeyManager().getPublicKey();  // internal access for endpoint; simulates secure expose
+  res.json({ 
+    publicKey: deviceKey, 
+    note: 'Use in x-device-key header for /submit|/vote; validation enforced by SDK' 
+  });
+});
+
 app.listen(PORT, async () => {
   await sdk.init();
   console.log(`REST server running on http://localhost:${PORT}`);

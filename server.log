@@ -3,3 +3,16 @@
 > ts-node --transpile-only src/server.ts
 
 REST server running on http://localhost:3000
+P2P start error: Error: No "exports" main defined in /testbed/zed-base/node_modules/libp2p/package.json
+[90m    at exportsNotFound (node:internal/modules/esm/resolve:313:10)[39m
+[90m    at packageExportsResolve (node:internal/modules/esm/resolve:603:13)[39m
+[90m    at resolveExports (node:internal/modules/cjs/loader:650:36)[39m
+[90m    at Function._findPath (node:internal/modules/cjs/loader:717:31)[39m
+[90m    at Function.<anonymous> (node:internal/modules/cjs/loader:1369:27)[39m
+    at Function.Module._resolveFilename.sharedData.moduleResolveFilenameHook.installedValue [as _resolveFilename] [90m(/testbed/zed-base/[39mnode_modules/[4m@cspotcode/source-map-support[24m/source-map-support.js:811:30[90m)[39m
+[90m    at defaultResolveImpl (node:internal/modules/cjs/loader:1025:19)[39m
+[90m    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1030:22)[39m
+[90m    at Function._load (node:internal/modules/cjs/loader:1192:37)[39m
+[90m    at TracingChannel.traceSync (node:diagnostics_channel:328:14)[39m {
+  code: [32m'ERR_PACKAGE_PATH_NOT_EXPORTED'[39m
+}

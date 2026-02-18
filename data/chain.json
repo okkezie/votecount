@@ -62,42 +62,66 @@
       "previousHash": "00018dcd65a2f2592f71a28c194eec709b0f3e0ca4a6e55d7966c4379993a06d",
       "nonce": 401,
       "hash": "0007649998ee8d60af25659ec8ec145179b50ff1117088dbf9ee68ccd4eef219"
-    }
-  ],
-  "pendingSubmissions": [
+    },
     {
-      "id": "581972bb-f84f-4612-8a34-663370381eae",
-      "unitId": "PU003",
-      "data": {
-        "stateId": "CA",
-        "pollingUnitId": "PU003",
-        "electionId": "ELEC2024",
-        "office": "Gov",
-        "partyVotes": [
-          {
-            "party": "Dem",
-            "votes": 100
-          }
-        ],
-        "totalVotes": 110,
-        "invalidVotes": 0
-      },
-      "timestamp": 1771424517424,
-      "signature": "MEUCIQC+xsZeQXB9+pKs1LayZKE74TYFK4CykOEE9W9VJY7ddQIgVP0CRF0UIxkVA+tRQ8Xn/lsySwIlG7YIzE/OuzXhSKg=",
-      "nonce": 1771424517424,
-      "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+      "index": 4,
+      "timestamp": 1771425638190,
+      "transactions": [
+        {
+          "id": "581972bb-f84f-4612-8a34-663370381eae",
+          "unitId": "PU003",
+          "data": {
+            "stateId": "CA",
+            "pollingUnitId": "PU003",
+            "electionId": "ELEC2024",
+            "office": "Gov",
+            "partyVotes": [
+              {
+                "party": "Dem",
+                "votes": 100
+              }
+            ],
+            "totalVotes": 110,
+            "invalidVotes": 0
+          },
+          "timestamp": 1771424517424,
+          "signature": "MEUCIQC+xsZeQXB9+pKs1LayZKE74TYFK4CykOEE9W9VJY7ddQIgVP0CRF0UIxkVA+tRQ8Xn/lsySwIlG7YIzE/OuzXhSKg=",
+          "nonce": 1771424517424,
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+        },
+        {
+          "id": "164fd8e9-6664-4d66-bfd9-63e86ba9deb7",
+          "unitId": "PU999",
+          "data": {
+            "stateId": "TX",
+            "pollingUnitId": "PU999",
+            "electionId": "ELEC",
+            "office": "Gov",
+            "partyVotes": [],
+            "totalVotes": 100,
+            "invalidVotes": 0
+          },
+          "timestamp": 1771425638182,
+          "signature": "MEYCIQCIuLulZ/qbxaYfI3OxmMGdlNtvjRThQFH/1aRhLbQmVAIhAMFPPmPjv/BNmH5sS1NiNJ3orcXp13YKi4brRWQ+5KAt",
+          "nonce": 1771425638171,
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+        },
+        {
+          "id": "be6beef6-1746-48f4-a2eb-f252ab0bb4ad",
+          "submissionId": "1b901e9c-6a43-4318-8b78-d11fbf6585e7",
+          "value": 1,
+          "timestamp": 1771424070425,
+          "signature": "MEYCIQC6u5kNxNMLTU+mpbPXEZhpkhr4iK8hz4ZBiRoowlhGxgIhAJvzm87uffDAKM97pT5cT3hav3sLGUzJee9/EsE96krO",
+          "nonce": 1771424070424,
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+        }
+      ],
+      "previousHash": "0007649998ee8d60af25659ec8ec145179b50ff1117088dbf9ee68ccd4eef219",
+      "nonce": 7890,
+      "hash": "000ceefecec5af2e16b48ccd0ee3bc13f71c8685def8fbed015125612ffb88a2"
     }
   ],
-  "pendingVotes": [
-    {
-      "id": "be6beef6-1746-48f4-a2eb-f252ab0bb4ad",
-      "submissionId": "1b901e9c-6a43-4318-8b78-d11fbf6585e7",
-      "value": 1,
-      "timestamp": 1771424070425,
-      "signature": "MEYCIQC6u5kNxNMLTU+mpbPXEZhpkhr4iK8hz4ZBiRoowlhGxgIhAJvzm87uffDAKM97pT5cT3hav3sLGUzJee9/EsE96krO",
-      "nonce": 1771424070424,
-      "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
-    }
-  ],
-  "nonceCounter": 5
+  "pendingSubmissions": [],
+  "pendingVotes": [],
+  "nonceCounter": 6
 }

@@ -100,6 +100,7 @@ export class P2PSync {
   }
 
   // Safe merge: longest valid, tie by timestamp, resolve conflicts conservatively (union submissions/votes)
+  // Robust update (minimal): preserve all valid unique tx (dedup by id), discard only invalid post-val, log discards; prioritize completeness/no data loss
   private mergeChains(peerChains: Block[][]): void {
     let bestChain = this.chain.getChain();
     for (const peerChain of peerChains) {
@@ -131,24 +132,33 @@ export class P2PSync {
 
   private mergeTransactionsConservatively(peerChains: Block[][]): void {
     // Union all txns from peers/chains to avoid data loss on conflicts
-    // Simple: add peer txns if not duplicate (by id)
+    // Robust (minimal): validate each, dedup by id, add valid unique; log discards; prioritize completeness
+    const seenIds = new Set(this.chain.getChain().flatMap(b => b.transactions.map(t => t.id)));
+    let discarded = 0;
     peerChains.forEach(pchain => {
       pchain.forEach(block => {
-        block.transactions.forEach(tx => {
-          // Add to queue if new (conservative)
-          if ('unitId' in tx) {
-            // check not exist simplistic by id
-            if (!this.hasTransaction(tx.id)) {
-              this.chain.addSubmission(tx as any); // will validate/sign? but for sync assume verified
+        if (this.isValidChain([block])) {  // validate block/tx
+          block.transactions.forEach(tx => {
+            if (!seenIds.has(tx.id)) {  // dedup by id
+              seenIds.add(tx.id);
+              // Add to queue (valid; assume peer-verified sig/nonce)
+              if ('unitId' in tx) {
+                this.chain.addSubmission(tx as any);
+              } else if ('submissionId' in tx) {
+                this.chain.addVote(tx as any);
+              }
             }
-          } else if ('submissionId' in tx) {
-            if (!this.hasTransaction(tx.id)) {
-              this.chain.addVote(tx as any);
-            }
-          }
-        });
+          });
+        } else {
+          // Discard only invalid; log for audit (no loss of valid data)
+          console.warn(`Discarded invalid block/tx during P2P merge (preserving completeness):`, block.hash || 'unknown');
+          discarded++;
+        }
       });
     });
+    if (discarded > 0) {
+      console.log(`P2P merge complete: ${discarded} invalid items discarded, all valid unique tx preserved.`);
+    }
   }
 
   private hasTransaction(txId: string): boolean {
