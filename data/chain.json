@@ -137,9 +137,27 @@
       "previousHash": "000ceefecec5af2e16b48ccd0ee3bc13f71c8685def8fbed015125612ffb88a2",
       "nonce": 1099,
       "hash": "0000cf18cbfaa9fd1ffcb28ff7042a86f3add3c1d2bed1637c57cf9bfbea15f6"
+    },
+    {
+      "index": 6,
+      "timestamp": 1771429961735,
+      "transactions": [
+        {
+          "id": "e2cab5cc-5dab-43fc-aa76-0e6cc3541fe1",
+          "submissionId": "1b901e9c-6a43-4318-8b78-d11fbf6585e7",
+          "value": 1,
+          "timestamp": 1771429961729,
+          "signature": "MEQCID2t/O3yzvesX/3GzrPwWx1XBMdfD4IVg5IDtYdtG+IUAiAPnaeZ1vh/mkAQmqhvZ4g+pfpoy4ifiOUtvv6pYSVaJQ==",
+          "nonce": 123456,
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+        }
+      ],
+      "previousHash": "0000cf18cbfaa9fd1ffcb28ff7042a86f3add3c1d2bed1637c57cf9bfbea15f6",
+      "nonce": 4720,
+      "hash": "000c74ecc3a030172a7688b129a3099b8c99b6a669310baacd8655eeac482e0e"
     }
   ],
   "pendingSubmissions": [],
   "pendingVotes": [],
-  "nonceCounter": 7
+  "nonceCounter": 8
 }

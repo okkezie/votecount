@@ -38,7 +38,7 @@ app.post('/api/submit', async (req, res) => {
     const unitId = payload.pollingUnitId || 'default';
     // Pass to SDK for validation
     await sdk.submitResult(data, unitId, deviceKey, nonce);
-    res.json({ status: 'queued/submitted', unitId, note: 'validated via x-device-key/nonce headers' });
+    res.json({ status: 'queued/submitted', unitId });
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });
   }
@@ -56,7 +56,7 @@ app.post('/api/vote', async (req, res) => {
     const { submissionId, voterId, value } = req.body;  // original payload
     // Drop voterId, pass headers for validation
     await sdk.voteOnSubmission(submissionId, value, deviceKey, nonce);
-    res.json({ status: 'vote queued', note: 'validated via x-device-key/nonce from auth' });
+    res.json({ status: 'vote queued' });
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });
   }
@@ -97,8 +97,7 @@ app.get('/api/device-key', (req, res) => {
   const normKey = sdk.getNormalizedDeviceKey();
   res.json({ 
     publicKey: deviceKey, 
-    normalized: normKey,  // for header use/debug; ensures match
-    note: 'Use in x-device-key header for /submit|/vote; validation enforced by SDK (PEM normalized)' 
+    normalized: normKey  // for header use/debug; ensures match
   });
 });
 
