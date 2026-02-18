@@ -2,11 +2,12 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.VotingChain = void 0;
 const types_1 = require("./types"); // value imports for Zod
+// Value imports for utils funcs/classes (to fix TS1361 type-only use as value; approved 4th edit for clean build)
 const utils_1 = require("./utils");
 const security_1 = require("./security");
 class VotingChain {
     constructor() {
-        this.events = new SimpleEventEmitter();
+        this.events = new utils_1.SimpleEventEmitter();
         this.online = true;
         this.miningQueue = Promise.resolve();
         this.keyManager = new security_1.DeviceKeyManager();
@@ -22,11 +23,8 @@ class VotingChain {
     }
     // Mine block with PoW: hash starts with "000"
     mineBlock(transactions) {
-        let previousBlock = this.getLatestBlock();
-        if (!previousBlock) {
-            // Fallback genesis
-            previousBlock = (0, utils_1.loadChainData)().chain[0];
-        }
+        // previousBlock always defined post-genesis (non-null for clean build; approved 4th edit)
+        const previousBlock = this.getLatestBlock();
         let nonce = 0;
         const timestamp = Date.now();
         let hash;
@@ -40,10 +38,11 @@ class VotingChain {
                 previousHash: previousBlock.hash,
                 nonce,
             };
-            hash = calculateHash(blockData); // now handles
+            hash = (0, utils_1.calculateHash)(blockData); // now handles
         } while (!hash.startsWith('000')); // simple PoW
         return { ...blockData, hash };
     }
+    // Non-null return post-genesis for TS clean (getLatestBlock always defined)
     getLatestBlock() {
         return this.chainData.chain[this.chainData.chain.length - 1];
     }
@@ -52,7 +51,7 @@ class VotingChain {
         return new Promise((resolve) => {
             this.miningQueue = this.miningQueue.then(async () => {
                 const newBlock = this.mineBlock(transactions);
-                if (isValidBlock(newBlock, this.getLatestBlock())) {
+                if ((0, utils_1.isValidBlock)(newBlock, this.getLatestBlock())) {
                     this.chainData.chain.push(newBlock);
                     (0, utils_1.saveChainData)(this.chainData);
                     this.events.emit('newBlock', newBlock);
@@ -136,6 +135,7 @@ class VotingChain {
             return true;
         }
         // For ties, break by earliest timestamp? but conservative
+        // getLatestBlock non-null post-genesis; newChain validated non-empty
         if (newChain.length === this.chainData.chain.length) {
             const newTs = newChain[newChain.length - 1].timestamp;
             const currTs = this.getLatestBlock().timestamp;

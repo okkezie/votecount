@@ -11,16 +11,15 @@ import {
   SubmissionSchema, 
   VoteSchema 
 } from './types'; // value imports for Zod
-import type { 
+// Value imports for utils funcs/classes (to fix TS1361 type-only use as value; approved 4th edit for clean build)
+import { 
   calculateHash, 
   isValidBlock, 
-  SimpleEventEmitter 
-} from './utils';
-import { 
+  isValidChain,
+  SimpleEventEmitter,
   loadChainData, 
   saveChainData, 
-  generateId,
-  isValidChain  // value import for func
+  generateId
 } from './utils';
 import { DeviceKeyManager } from './security';
 
@@ -46,11 +45,8 @@ export class VotingChain {
 
   // Mine block with PoW: hash starts with "000"
   private mineBlock(transactions: Transaction[]): Block {
-    let previousBlock = this.getLatestBlock();
-    if (!previousBlock) {
-      // Fallback genesis
-      previousBlock = loadChainData().chain[0];
-    }
+    // previousBlock always defined post-genesis (non-null for clean build; approved 4th edit)
+    const previousBlock = this.getLatestBlock()!;
     let nonce = 0;
     const timestamp = Date.now();
     let hash: string;
@@ -70,7 +66,8 @@ export class VotingChain {
     return { ...blockData, hash } as Block;
   }
 
-  private getLatestBlock(): Block | undefined {
+  // Non-null return post-genesis for TS clean (getLatestBlock always defined)
+  private getLatestBlock(): Block {
     return this.chainData.chain[this.chainData.chain.length - 1];
   }
 
@@ -167,6 +164,7 @@ export class VotingChain {
       return true;
     }
     // For ties, break by earliest timestamp? but conservative
+    // getLatestBlock non-null post-genesis; newChain validated non-empty
     if (newChain.length === this.chainData.chain.length) {
       const newTs = newChain[newChain.length - 1].timestamp;
       const currTs = this.getLatestBlock().timestamp;

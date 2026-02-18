@@ -1,0 +1,35 @@
+{
+  "chain": [
+    {
+      "index": 0,
+      "timestamp": 1771420673408,
+      "transactions": [],
+      "previousHash": "0",
+      "hash": "0fe0fbd6d9c6a68e2d0632af064da3ec6afbf0a1e5c8fb8651860ebf152742dd",
+      "nonce": 0
+    },
+    {
+      "index": 1,
+      "timestamp": 1771420673441,
+      "transactions": [
+        {
+          "id": "68832247-e736-43b5-9cb9-93bbd17e9839",
+          "unitId": "test-unit",
+          "data": {
+            "build": "fixed"
+          },
+          "timestamp": 1771420673409,
+          "signature": "MEQCIBWcUYLB100XMup3PzniVpIu8jYkqj2DWzCs+XyV0R7+AiAnWl0dao7wzQHTde9eTcVpOO+wF97cyKVx8iTezSiMTA==",
+          "nonce": 1771420673409,
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+        }
+      ],
+      "previousHash": "0fe0fbd6d9c6a68e2d0632af064da3ec6afbf0a1e5c8fb8651860ebf152742dd",
+      "nonce": 5625,
+      "hash": "000c97fc25ccd4f4563e86e9bdb06f69845acea8c60aeb23a400448551d7dc39"
+    }
+  ],
+  "pendingSubmissions": [],
+  "pendingVotes": [],
+  "nonceCounter": 1
+}

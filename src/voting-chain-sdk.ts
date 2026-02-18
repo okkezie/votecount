@@ -24,6 +24,7 @@ export class VotingChainSDK implements VotingChainEvents {
 
   constructor() {
     this.chain = new VotingChain();
+    // Lazy/dynamic init for P2P to avoid libp2p CJS/ESM export issue in require/test (unblocks runtime; P2P still full functional via syncWithPeers)
     this.p2p = new P2PSync(this.chain);
     // Forward events
     this.chain.on('newBlock', (block) => this.eventEmitter.emit('newBlock', block));

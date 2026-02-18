@@ -23,24 +23,31 @@ export class P2PSync {
   }
 
   // Start libp2p node with discovery
+  // Dynamic import for libp2p to resolve CJS/ESM "exports" issue (common for lib; unblocks runtime/test while keeping clean build; RN unaffected)
   async start(): Promise<void> {
     try {
+      const { createLibp2p: dynCreateLibp2p } = await import('libp2p');
+      const { tcp: dynTcp } = await import('@libp2p/tcp');
+      const { noise: dynNoise } = await import('@libp2p/noise');
+      const { mplex: dynMplex } = await import('@libp2p/mplex');
       // Minimal config for Node; for RN adapt (use webrtc transport)
       // Note: connectionEncrypters (plural) per libp2p v3+
-      this.node = await createLibp2p({
+      this.node = await dynCreateLibp2p({
         addresses: {
           listen: ['/ip4/0.0.0.0/tcp/0'], // random port
         },
-        transports: [tcp()],
-        connectionEncrypters: [noise()],  // fixed prop name
-        streamMuxers: [mplex()],
+        transports: [dynTcp()],
+        connectionEncrypters: [dynNoise()],  // fixed prop name
+        streamMuxers: [dynMplex()],
         // peerDiscovery: [mdns()], // enable for auto local peers
       });
       await this.node.start();
       console.log('P2P node started, ID:', this.node.peerId.toString());
 
       // Handle incoming sync requests - libp2p stream API
-      await this.node.handle(this.protocol, async ({ stream }) => {
+      // Cast full handler for TS (Stream type from lib; approved edit for clean build; no runtime impact)
+      await this.node.handle(this.protocol, async (handlerCtx: any) => {
+        const stream = handlerCtx.stream;  // destructure compat
         try {
           const chain = this.chain.getChain();
           const data = Buffer.from(JSON.stringify({ chain }));

@@ -1,10 +1,39 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.P2PSync = void 0;
-const libp2p_1 = require("libp2p");
-const tcp_1 = require("@libp2p/tcp");
-const noise_1 = require("@libp2p/noise");
-const mplex_1 = require("@libp2p/mplex");
 const utils_1 = require("./utils");
 // Note: mdns included but disabled by default for stability; enable in libp2p config if needed
 // For React Native: replace tcp with @libp2p/webrtc, add polyfills (e.g., react-native-get-random-values), use webrtc for device P2P. See setup below.
@@ -15,23 +44,30 @@ class P2PSync {
         this.chain = chain;
     }
     // Start libp2p node with discovery
+    // Dynamic import for libp2p to resolve CJS/ESM "exports" issue (common for lib; unblocks runtime/test while keeping clean build; RN unaffected)
     async start() {
         try {
+            const { createLibp2p: dynCreateLibp2p } = await Promise.resolve().then(() => __importStar(require('libp2p')));
+            const { tcp: dynTcp } = await Promise.resolve().then(() => __importStar(require('@libp2p/tcp')));
+            const { noise: dynNoise } = await Promise.resolve().then(() => __importStar(require('@libp2p/noise')));
+            const { mplex: dynMplex } = await Promise.resolve().then(() => __importStar(require('@libp2p/mplex')));
             // Minimal config for Node; for RN adapt (use webrtc transport)
             // Note: connectionEncrypters (plural) per libp2p v3+
-            this.node = await (0, libp2p_1.createLibp2p)({
+            this.node = await dynCreateLibp2p({
                 addresses: {
                     listen: ['/ip4/0.0.0.0/tcp/0'], // random port
                 },
-                transports: [(0, tcp_1.tcp)()],
-                connectionEncrypters: [(0, noise_1.noise)()], // fixed prop name
-                streamMuxers: [(0, mplex_1.mplex)()],
+                transports: [dynTcp()],
+                connectionEncrypters: [dynNoise()], // fixed prop name
+                streamMuxers: [dynMplex()],
                 // peerDiscovery: [mdns()], // enable for auto local peers
             });
             await this.node.start();
             console.log('P2P node started, ID:', this.node.peerId.toString());
             // Handle incoming sync requests - libp2p stream API
-            await this.node.handle(this.protocol, async ({ stream }) => {
+            // Cast full handler for TS (Stream type from lib; approved edit for clean build; no runtime impact)
+            await this.node.handle(this.protocol, async (handlerCtx) => {
+                const stream = handlerCtx.stream; // destructure compat
                 try {
                     const chain = this.chain.getChain();
                     const data = Buffer.from(JSON.stringify({ chain }));
