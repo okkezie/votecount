@@ -4,7 +4,7 @@ import { DeviceKeyManager } from '../src/security';
 import * as types from '../src/types';
 
 // API tests using Fastify inject on exported app (ensures exact prod error handling/400 paths for validation/auto/dupe; no network)
-// Adapted to new /api/* endpoints, x-header-key (task), no ids in body; retain structure/coverage
+// Adapted to new /api/* endpoints, x-device-key (task), no ids in body; retain structure/coverage
 // Covers: all endpoints, success, errors, auto-upvote, new fields, headers
 describe('API Endpoints', () => {
   let server: Fastify.FastifyInstance;
@@ -14,7 +14,7 @@ describe('API Endpoints', () => {
   beforeAll(async () => {
     server = fastifyApp;
     await server.ready();  // ready for inject; uses singleton SDK/blockchain
-    // Device key for x-header-key
+    // Device key for x-device-key
     deviceKey = sdk.getNormalizedDeviceKey();
   });
 
@@ -24,7 +24,7 @@ describe('API Endpoints', () => {
     nonceCounter++;  // unique nonce per test
   });
 
-  // Helper sample sub (election body only; no submitterId - use x-header-key)
+  // Helper sample sub (election body only; no submitterId - use x-device-key)
   const sampleSub = {
     stateId: 'CA',
     pollingUnitId: 'PU001',
@@ -42,7 +42,7 @@ describe('API Endpoints', () => {
         method: 'POST',
         url: '/api/submit',
         headers: {
-          'x-header-key': deviceKey,
+          'x-device-key': deviceKey,
           'x-nonce': (Date.now() + nonceCounter).toString(),  // unique
         },
         payload: sampleSub,
@@ -58,7 +58,7 @@ describe('API Endpoints', () => {
         method: 'POST',
         url: '/api/submit',
         headers: {
-          'x-header-key': deviceKey,
+          'x-device-key': deviceKey,
           'x-nonce': (Date.now() + nonceCounter++).toString(),
         },
         payload: invalid,
@@ -70,8 +70,8 @@ describe('API Endpoints', () => {
 
     it('returns 400 on own dupe sub', async () => {
       const nonce1 = (Date.now() + nonceCounter++).toString();
-      await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-header-key': deviceKey, 'x-nonce': nonce1 }, payload: sampleSub });
-      const res = await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-header-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: sampleSub });
+      await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-device-key': deviceKey, 'x-nonce': nonce1 }, payload: sampleSub });
+      const res = await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-device-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: sampleSub });
       expect(res.statusCode).toBe(400);
       const body = JSON.parse(res.payload);
       expect(body.error).toContain('already submitted identical');  // retained dupe
@@ -82,7 +82,7 @@ describe('API Endpoints', () => {
       // For other dupe , use blockchain direct for test (retained)
       const km = new DeviceKeyManager();  // sim other
       // but to simple , expect queued (auto handled internal)
-      const res = await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-header-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: sampleSub });
+      const res = await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-device-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: sampleSub });
       expect(res.statusCode).toBe(200);  // success via auto-upvote path
     });
   });
@@ -91,12 +91,12 @@ describe('API Endpoints', () => {
     let subId: string;
 
     beforeEach(async () => {
-      // Setup sub via API (x-header-key), extract subId from chain (retain structure)
+      // Setup sub via API (x-device-key), extract subId from chain (retain structure)
       const nonce = (Date.now() + nonceCounter++).toString();
       await server.inject({ 
         method: 'POST', 
         url: '/api/submit', 
-        headers: { 'x-header-key': deviceKey, 'x-nonce': nonce }, 
+        headers: { 'x-device-key': deviceKey, 'x-nonce': nonce }, 
         payload: sampleSub 
       });
       // Get subId from last submission in chain
@@ -110,7 +110,7 @@ describe('API Endpoints', () => {
         method: 'POST',
         url: '/api/vote',
         headers: {
-          'x-header-key': deviceKey,
+          'x-device-key': deviceKey,
           'x-nonce': (Date.now() + nonceCounter++).toString(),
         },
         payload: { submissionId: subId, value: 1 as const },  // no voterId
@@ -125,7 +125,7 @@ describe('API Endpoints', () => {
         method: 'POST',
         url: '/api/vote',
         headers: {
-          'x-header-key': deviceKey,
+          'x-device-key': deviceKey,
           'x-nonce': (Date.now() + nonceCounter++).toString(),
         },
         payload: { submissionId: 'fake', value: 1 as const },
@@ -137,8 +137,8 @@ describe('API Endpoints', () => {
 
     it('returns 400 on dupe vote', async () => {
       const nonce = (Date.now() + nonceCounter++).toString();
-      await server.inject({ method: 'POST', url: '/api/vote', headers: { 'x-header-key': deviceKey, 'x-nonce': nonce }, payload: { submissionId: subId, value: 1 as const } });
-      const res = await server.inject({ method: 'POST', url: '/api/vote', headers: { 'x-header-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: { submissionId: subId, value: 1 as const } });
+      await server.inject({ method: 'POST', url: '/api/vote', headers: { 'x-device-key': deviceKey, 'x-nonce': nonce }, payload: { submissionId: subId, value: 1 as const } });
+      const res = await server.inject({ method: 'POST', url: '/api/vote', headers: { 'x-device-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: { submissionId: subId, value: 1 as const } });
       expect(res.statusCode).toBe(400);
       const body = JSON.parse(res.payload);
       expect(body.error).toContain('already voted');  // retained dupe by key
@@ -149,14 +149,14 @@ describe('API Endpoints', () => {
     it('returns results/consensus', async () => {
       // Setup via API (headers)
       const nonce = (Date.now() + nonceCounter++).toString();
-      await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-header-key': deviceKey, 'x-nonce': nonce }, payload: sampleSub });
+      await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-device-key': deviceKey, 'x-nonce': nonce }, payload: sampleSub });
       // subId from chain
       const chain: any[] = blockchain.getChain();
       const lastBlock = chain[chain.length - 1];
       const subId = lastBlock.transactions.find((t: any) => 'stateId' in t)?.id;
       // vote
-      await server.inject({ method: 'POST', url: '/api/vote', headers: { 'x-header-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: { submissionId: subId, value: 1 as const } });
-      await server.inject({ method: 'POST', url: '/api/vote', headers: { 'x-header-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: { submissionId: subId, value: 1 as const } });
+      await server.inject({ method: 'POST', url: '/api/vote', headers: { 'x-device-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: { submissionId: subId, value: 1 as const } });
+      await server.inject({ method: 'POST', url: '/api/vote', headers: { 'x-device-key': deviceKey, 'x-nonce': (Date.now() + nonceCounter++).toString() }, payload: { submissionId: subId, value: 1 as const } });
       const res = await server.inject({ method: 'GET', url: '/api/results/PU001' });
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.payload);
@@ -175,7 +175,7 @@ describe('API Endpoints', () => {
   describe('GET /chain + /validate', () => {
     it('returns full chain', async () => {
       const nonce = (Date.now() + nonceCounter++).toString();
-      await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-header-key': deviceKey, 'x-nonce': nonce }, payload: sampleSub });
+      await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-device-key': deviceKey, 'x-nonce': nonce }, payload: sampleSub });
       const res = await server.inject({ method: 'GET', url: '/api/chain' });
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.payload);
@@ -195,7 +195,7 @@ describe('API Endpoints', () => {
     // own device auto-upvote via logic retained (dupe test via blockchain)
     // expect queued
     const nonce = (Date.now() + nonceCounter++).toString();
-    const res = await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-header-key': deviceKey, 'x-nonce': nonce }, payload: sampleSub });
+    const res = await server.inject({ method: 'POST', url: '/api/submit', headers: { 'x-device-key': deviceKey, 'x-nonce': nonce }, payload: sampleSub });
     expect(res.statusCode).toBe(200);  // success
   });
 });

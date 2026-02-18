@@ -16,7 +16,7 @@ exports.SubmissionBodySchema = zod_1.z.object({
     })),
     totalVotes: zod_1.z.number().int().nonnegative(),
     invalidVotes: zod_1.z.number().int().nonnegative(),
-    // submitterId dropped; use header x-header-key
+    // submitterId dropped; use header x-device-key
 });
 exports.VoteBodySchema = zod_1.z.object({
     submissionId: zod_1.z.string().min(1), // uuid

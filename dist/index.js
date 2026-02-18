@@ -7,9 +7,9 @@ exports.blockchain = exports.sdk = void 0;
 const fastify_1 = __importDefault(require("fastify"));
 const voting_chain_sdk_1 = require("./voting-chain-sdk");
 const types_1 = require("./types");
-const security_1 = require("./security"); // static normalize for x-header-key
+const security_1 = require("./security"); // static normalize for x-device-key
 // Fastify server refactored to v2 API endpoints/contract (/api/*), retain main's Zod validation, error handling, export for tests
-// Headers: x-header-key (task: place of ids for validations/dupe detect), x-nonce (case-insensitive tolerant)
+// Headers: x-device-key (task: place of ids for validations/dupe detect), x-nonce (case-insensitive tolerant)
 // SDK + blockchain handles offline, sync, rich Submission etc.
 // Singleton SDK
 const fastify = (0, fastify_1.default)({ logger: true });
@@ -26,20 +26,20 @@ fastify.setErrorHandler((error, request, reply) => {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     reply.status(500).send({ error: errorMessage });
 });
-// REST endpoints from v2, adapted to Fastify + x-header-key
+// REST endpoints from v2, adapted to Fastify + x-device-key
 // Retain main validations/dupe etc via underlying blockchain
 fastify.post('/api/init', async (request, reply) => {
     await sdk.init();
     return reply.send({ status: 'initialized' });
 });
-// POST /api/submit : body election (SubmissionBodySchema from main), no submitterId; x-header-key + x-nonce for id/dupe
+// POST /api/submit : body election (SubmissionBodySchema from main), no submitterId; x-device-key + x-nonce for id/dupe
 fastify.post('/api/submit', async (request, reply) => {
     try {
-        // Use getHeader for case-insensitive support (e.g., X-Header-Key from curl); task: x-header-key for validations/duplicate submissions
-        let deviceKey = getHeader(request.headers, 'x-header-key');
+        // Use getHeader for case-insensitive support (e.g., X-Header-Key from curl); task: x-device-key for validations/duplicate submissions
+        let deviceKey = getHeader(request.headers, 'x-device-key');
         const nonce = parseInt(getHeader(request.headers, 'x-nonce') || '0');
         if (!deviceKey || isNaN(nonce)) {
-            return reply.code(401).send({ error: 'Missing x-header-key or x-nonce header (auth required)' });
+            return reply.code(401).send({ error: 'Missing x-device-key or x-nonce header (auth required)' });
         }
         // Normalize PEM quirks from header/curl (KM helper)
         deviceKey = security_1.DeviceKeyManager.normalizeKey(deviceKey);
@@ -54,13 +54,13 @@ fastify.post('/api/submit', async (request, reply) => {
     }
 });
 // POST /api/vote : similar, no voterId; header for key/dupe
-// Uses getHeader for case-insensitive x-header-key/x-nonce support
+// Uses getHeader for case-insensitive x-device-key/x-nonce support
 fastify.post('/api/vote', async (request, reply) => {
     try {
-        let deviceKey = getHeader(request.headers, 'x-header-key');
+        let deviceKey = getHeader(request.headers, 'x-device-key');
         const nonce = parseInt(getHeader(request.headers, 'x-nonce') || '0');
         if (!deviceKey || isNaN(nonce)) {
-            return reply.code(401).send({ error: 'Missing x-header-key or x-nonce header (auth required)' });
+            return reply.code(401).send({ error: 'Missing x-device-key or x-nonce header (auth required)' });
         }
         deviceKey = security_1.DeviceKeyManager.normalizeKey(deviceKey);
         const body = request.body; // {submissionId, value}
@@ -106,14 +106,13 @@ fastify.post('/api/set-online', async (request, reply) => {
     sdk.setOnline(online);
     return reply.send({ online });
 });
-// GET /api/device-key : get key for x-header-key header
+// GET /api/device-key : get key for x-device-key header (no 'note' field per task)
 fastify.get('/api/device-key', async (request, reply) => {
     const deviceKey = sdk.getDevicePublicKey();
     const normKey = sdk.getNormalizedDeviceKey();
     return reply.send({
         publicKey: deviceKey,
-        normalized: normKey, // use directly in x-header-key
-        note: 'Include x-header-key: <normalized> and x-nonce in /api/submit|/vote'
+        normalized: normKey // use directly in x-device-key
     });
 });
 // Compat /api/validate
@@ -128,7 +127,7 @@ const start = async () => {
         await sdk.init();
         console.log('Server listening on http://localhost:3000');
         console.log('Blockchain + offline/P2P/sync stored in ./chain.json, ./keys.json');
-        console.log('Use x-header-key and x-nonce for API requests (replaces voter/submitter ids)');
+        console.log('Use x-device-key and x-nonce for API requests (replaces voter/submitter ids)');
     }
     catch (err) {
         fastify.log.error(err);

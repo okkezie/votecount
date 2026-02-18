@@ -10,8 +10,12 @@ import { BlockSchema } from '../types';  // value for Zod in validate
 // - Exports keep main names for test structure; internal use ChainData
 // - Retain PoW "000", SHA hash, id, validate integrity
 
-// Root persist (no sub data/ for optimal single file; keys will be in security)
-const CHAIN_FILE = path.join(process.cwd(), 'chain.json');
+// Persist in data/ dir (v2 style + task; mkdir if needed; migrate from root for compat)
+const DATA_DIR = path.join(process.cwd(), 'data');
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+const CHAIN_FILE = path.join(DATA_DIR, 'chain.json');
 
 // calculateHash: flexible for Block/Omit/v2 compat (accepts any for timestamp string/number)
 export const calculateHash = (block: Block | Omit<Block, 'hash'> | any): string => {
@@ -59,8 +63,20 @@ export function isChainValid(chain: Block[]): boolean {
   return isValidChain(chain);
 }
 
-// Persistence: ChainData (v2 for offline/pending/queues) at root chain.json (main)
+// Persistence: ChainData in data/chain.json (task/v2 style; mkdir above)
+// Migrate old root chain.json or array format for compat
 export const loadChainData = (): ChainData => {
+  // Migrate from old root location if exists
+  const oldRootFile = path.join(process.cwd(), 'chain.json');
+  if (fs.existsSync(oldRootFile) && !fs.existsSync(CHAIN_FILE)) {
+    try {
+      console.log('Migrating old root chain.json to data/chain.json');
+      fs.copyFileSync(oldRootFile, CHAIN_FILE);
+      // Optional: fs.unlinkSync(oldRootFile); keep for safety
+    } catch (err) {
+      console.warn('Root chain migrate failed:', err);
+    }
+  }
   if (fs.existsSync(CHAIN_FILE)) {
     try {
       const data = JSON.parse(fs.readFileSync(CHAIN_FILE, 'utf8'));

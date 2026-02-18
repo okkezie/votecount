@@ -2,7 +2,7 @@
 
 Refactored optimal single implementation: combines best from main app (API validations, Zod, dupe/auto-upvote for submissions/votes, election Submission fields party/state/office, test structure) + v2 (SDK pattern, offline toggle/queues, chain syncing/merge resolution, P2P via libp2p, security keys).
 
-- Use x-header-key (replaces voterId/submitterId) + x-nonce for auth/validations/dupe detection.
+- Use x-device-key (replaces voterId/submitterId) + x-nonce for auth/validations/dupe detection.
 - Retains main validations/dupe/submission rules, v2 API endpoints/contract (/api/*), offline, sync, SDK.
 - Fastify server, rich types, persist ./chain.json ./keys.json .
 
@@ -10,7 +10,7 @@ Refactored optimal single implementation: combines best from main app (API valid
 - Custom lightweight blockchain (SHA-256 PoW "000", merged logic).
 - Offline mode/toggle, queuing, async mine.
 - P2P sync + conservative merge (longest/TS, no data loss).
-- Device ECDSA keys/sig/nonce via x-header-key , security.
+- Device ECDSA keys/sig/nonce via x-device-key , security.
 - Submission/Vote with election details + security.
 - Consensus: max net positive + verified (>=3).
 - SDK + Fastify API , Zod val , tests.
@@ -41,7 +41,12 @@ src/
 │   └── index.ts         # Types, interfaces, Zod schemas
 ├── utils/
 │   └── index.ts         # Crypto, hashing, persistence, genesis
+├── security.ts          # Device keys, sigs, nonce (x-device-key)
+├── p2p.ts               # P2P sync/merge
+├── voting-chain-sdk.ts  # SDK pattern (offline, events)
 └── index.ts             # Fastify server setup, endpoints
+__tests__/               # All tests moved here (index, blockchain, utils)
+data/                    # chain.json, keys.json (persist)
 ```
 
 ## API Endpoints (v2 contract retained)
@@ -52,25 +57,25 @@ src/
 - `GET /api/validate` : Chain validity.
 - Additional: /api/init , /api/sync , /api/set-online (offline/P2P) , /api/device-key .
 
-Headers required for /submit|/vote: `x-header-key` (publicKey from /device-key ; replaces ids for validations/dupe detect), `x-nonce` (unique anti-replay).
+Headers required for /submit|/vote: `x-device-key` (publicKey from /device-key ; replaces ids for validations/dupe detect), `x-nonce` (unique anti-replay).
 
 ## Example Usage with curl
 
 First, init and get key:
 ```bash
 curl -X POST http://localhost:3000/api/init
-# Get normalized key for x-header-key
+# Get normalized key for x-device-key
 KEY=$(curl -s http://localhost:3000/api/device-key | jq -r .normalized)
 echo "Use key: $KEY"
 ```
 
 ### 1. Submit a result (for polling unit "PU001")
-**Note**: Body uses main election structure (stateId/office/partyVotes); ids dropped (use x-header-key); totals validated; own dupe=400 , other=auto-upvote (dedup).
+**Note**: Body uses main election structure (stateId/office/partyVotes); ids dropped (use x-device-key); totals validated; own dupe=400 , other=auto-upvote (dedup).
 
 ```bash
 curl -X POST http://localhost:3000/api/submit \
   -H "Content-Type: application/json" \
-  -H "x-header-key: $KEY" \
+  -H "x-device-key: $KEY" \
   -H "x-nonce: $(date +%s%N)" \
   -d '{
     "stateId": "CA",
@@ -93,7 +98,7 @@ curl -X POST http://localhost:3000/api/submit \
 ```bash
 curl -X POST http://localhost:3000/api/vote \
   -H "Content-Type: application/json" \
-  -H "x-header-key: $KEY" \
+  -H "x-device-key: $KEY" \
   -H "x-nonce: $(date +%s%N)" \
   -d '{
     "submissionId": "REPLACE_WITH_SUBMISSION_ID",
@@ -127,7 +132,7 @@ Headers case-tolerant (X-Header-Key OK); use normalized key to avoid PEM mismatc
 
 ## Testing Notes
 - Triggers mining/PoW ; offline queues when set false , catch-up on online.
-- Dupes/validations by x-header-key ; full coverage in tests.
+- Dupes/validations by x-device-key ; full coverage in tests.
 
 ## Testing Notes
 - Each submit/vote triggers mining (lightweight PoW ~quick for "000").

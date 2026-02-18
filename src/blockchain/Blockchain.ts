@@ -11,7 +11,7 @@ import {
 import { DeviceKeyManager } from '../security';
 
 // Combined optimal Blockchain:
-// - Retains from main: API request validations (Zod), duplicate detections/submission validations for votes (exist, dupe by key), own dupe sub=error, other dupe=auto-upvote (by publicKey from x-header-key), totals check, findMatching, consensus max net positive.
+// - Retains from main: API request validations (Zod), duplicate detections/submission validations for votes (exist, dupe by key), own dupe sub=error, other dupe=auto-upvote (by publicKey from x-device-key), totals check, findMatching, consensus max net positive.
 // - Retains from v2: offline mode/queues/toggle (setOnline), mining queue, sig/nonce/dupe checks, ChainData, replaceChain sync/merge (longest/ts/conservative no loss), events, getResults merged verified/net/agg.
 // - Use publicKey for identity/validations/dupes (task req).
 // - SDK pattern uses this class.
@@ -84,7 +84,7 @@ export class Blockchain {
     });
   }
 
-  // addSubmission: v2 (sig verify, nonce dupe prevent, queue for offline, process) + main's (totals check, dupe detection/auto-upvote adapted to publicKey from x-header-key)
+  // addSubmission: v2 (sig verify, nonce dupe prevent, queue for offline, process) + main's (totals check, dupe detection/auto-upvote adapted to publicKey from x-device-key)
   // Retains task req: submission validations, dupe detections (own=error 400, other=auto-upvote)
   // Throws/errors via events for API/Zod compat; auto-upvote uses device's keyManager for vote
   async addSubmission(submission: Submission): Promise<void> {
@@ -122,13 +122,13 @@ export class Blockchain {
       this.events.emit('error', new Error('Submission validation failed: totalVotes mismatch'));
       return;
     }
-    // main's dupe/auto-upvote retained/adapted to publicKey (for x-header-key)
+    // main's dupe/auto-upvote retained/adapted to publicKey (for x-device-key)
     // own exact match by same key = error; other = auto-upvote
     const existing = this.findMatchingSubmission(submission);
     if (existing) {
       if (existing.publicKey === submission.publicKey) {
         // #1 own dupe
-        this.events.emit('error', new Error(`Submission validation failed: submitter (via x-header-key ${submission.publicKey.slice(0, 50)}...) already submitted identical data`));
+        this.events.emit('error', new Error(`Submission validation failed: submitter (via x-device-key ${submission.publicKey.slice(0, 50)}...) already submitted identical data`));
         return;
       } else {
         // #2 other match -> auto-upvote (device's key for vote; retains dedup/boost consensus)
@@ -175,7 +175,7 @@ export class Blockchain {
       return;
     }
     if (this.hasVoteFromPublicKey(vote.publicKey, vote.submissionId)) {
-      this.events.emit('error', new Error(`Vote validation failed: voter (via x-header-key ${vote.publicKey.slice(0,50)}...) already voted on submission ${vote.submissionId}`));
+      this.events.emit('error', new Error(`Vote validation failed: voter (via x-device-key ${vote.publicKey.slice(0,50)}...) already voted on submission ${vote.submissionId}`));
       return;
     }
     // queue
@@ -272,7 +272,7 @@ export class Blockchain {
     return this.chainData.pendingSubmissions.some(s => s.id === submissionId);
   }
 
-  // hasVoteFromPublicKey: adapted dupe detection (replaces voterId; uses x-header-key for validations/dupes; retain main)
+  // hasVoteFromPublicKey: adapted dupe detection (replaces voterId; uses x-device-key for validations/dupes; retain main)
   // Enforces one vote per (publicKey, submissionId)
   public hasVoteFromPublicKey(publicKey: string, submissionId: string): boolean {
     // chain

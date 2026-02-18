@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Merged types: retain best from main (detailed election Submission with stateId/office/partyVotes, validations) + v2 (security, offline, P2P)
-// - Use publicKey (from x-header-key) in place of submitterId/voterId for identity, dups, validations
+// - Use publicKey (from x-device-key) in place of submitterId/voterId for identity, dups, validations
 // - Submission: flattened election fields (main) + v2 security fields (sig, nonce, timestamp)
 // - Vote similar; value allows -1/0/1 from v2
 // - Block/ChainData for v2 offline/queues/sync; txns direct (not wrapped)
@@ -29,7 +29,7 @@ export interface Submission {
   // v2 timestamp + security (replaces submitterId)
   timestamp: number;
   submittedAt: string;  // ISO from main for compat
-  publicKey: string;  // from x-header-key
+  publicKey: string;  // from x-device-key
   signature: string;
   nonce: number;
 }
@@ -41,7 +41,7 @@ export interface Vote {
   value: number;  // -1/0/1 from v2, compat main 1/-1
   timestamp: number;
   votedAt: string;  // ISO from main
-  publicKey: string;  // from x-header-key
+  publicKey: string;  // from x-device-key
   signature: string;
   nonce: number;
 }
@@ -91,7 +91,7 @@ export const SubmissionBodySchema = z.object({
   })),
   totalVotes: z.number().int().nonnegative(),
   invalidVotes: z.number().int().nonnegative(),
-  // submitterId dropped; use header x-header-key
+  // submitterId dropped; use header x-device-key
 });
 
 export const VoteBodySchema = z.object({

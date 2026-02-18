@@ -7,7 +7,7 @@ import type { SubmissionBodySchema, VoteBodySchema } from './types';  // for inf
 import { z } from 'zod';  // for type
 
 // Security: device-generated keys (ECDSA), signatures, nonce for anti-replay/duplicates
-// Adapted: use x-header-key for auth/identity (replaces voterId/submitterId in validations/dupes)
+// Adapted: use x-device-key for auth/identity (replaces voterId/submitterId in validations/dupes)
 // Persist keys.json at root; for RN: override with react-native-fs etc.
 // Retain from v2 for SDK/offline/P2P sig verification
 
@@ -22,7 +22,22 @@ export class DeviceKeyManager {
   }
 
   private loadOrGenerateKeys(): KeyPair {
-    const keyFile = path.join(process.cwd(), 'keys.json');
+    // Persist in data/keys.json (task/v2); mkdir handled in utils but ensure here
+    const DATA_DIR = path.join(process.cwd(), 'data');
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    // Migrate old root keys.json
+    const oldRootFile = path.join(process.cwd(), 'keys.json');
+    const keyFile = path.join(DATA_DIR, 'keys.json');
+    if (fs.existsSync(oldRootFile) && !fs.existsSync(keyFile)) {
+      try {
+        console.log('Migrating old root keys.json to data/keys.json');
+        fs.copyFileSync(oldRootFile, keyFile);
+      } catch (err) {
+        console.warn('Root keys migrate failed:', err);
+      }
+    }
     try {
       if (fs.existsSync(keyFile)) {
         const loaded = JSON.parse(fs.readFileSync(keyFile, 'utf8'));
@@ -34,7 +49,7 @@ export class DeviceKeyManager {
         return loaded.keyPair || loaded;  // compat
       }
     } catch (err) {
-      console.warn('No existing keys.json, generating new device keypair');
+      console.warn('No existing data/keys.json, generating new device keypair');
     }
     // Generate ECDSA keypair
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', {
@@ -48,7 +63,8 @@ export class DeviceKeyManager {
   }
 
   private saveKeyState(kp: KeyPair): void {
-    const keyFile = path.join(process.cwd(), 'keys.json');
+    const DATA_DIR = path.join(process.cwd(), 'data');
+    const keyFile = path.join(DATA_DIR, 'keys.json');
     try {
       const state = {
         keyPair: kp,
@@ -86,7 +102,7 @@ export class DeviceKeyManager {
   }
 
   // Normalize PEM key for header compare (strip ALL whitespace/newlines; ensures header key == device)
-  // Use for x-header-key validation (curl/endpoint quirks)
+  // Use for x-device-key validation (curl/endpoint quirks)
   static normalizeKey(key: string): string {
     return (key || '').replace(/\s/g, '').trim();
   }
@@ -116,7 +132,7 @@ export class DeviceKeyManager {
   }
 
   // Create signed Submission: adapt for main's rich election fields + v2 security
-  // electionData: body from API (SubmissionBodySchema, no id/key); header provides x-header-key
+  // electionData: body from API (SubmissionBodySchema, no id/key); header provides x-device-key
   // Retains totals etc validations in blockchain layer
   createSignedSubmission(electionData: z.infer<typeof SubmissionBodySchema>, nonce: number): Submission {
     const timestamp = Date.now();
@@ -135,7 +151,7 @@ export class DeviceKeyManager {
       ...electionData,  // retain stateId, pollingUnitId etc
       timestamp,
       submittedAt,
-      publicKey,  // from x-header-key
+      publicKey,  // from x-device-key
       signature,
       nonce,
     };
@@ -155,7 +171,7 @@ export class DeviceKeyManager {
       value,
       timestamp,
       votedAt,
-      publicKey,  // from x-header-key
+      publicKey,  // from x-device-key
       signature,
       nonce,
     };

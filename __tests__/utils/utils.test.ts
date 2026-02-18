@@ -8,12 +8,13 @@ import {
   loadChain,
   saveChain,
   isChainValid,
-} from './index';
-import { Block } from '../types';  // for typing
+} from '../../src/utils/index';  // src/ after move to __tests__/utils/
+import { Block } from '../../src/types';  // for typing
 
 // Utils tests: cover all functions + execution paths (happy, edge, error)
+// Adapted for test move , data/chain.json persist
 describe('Utils', () => {
-  const CHAIN_FILE = path.join(__dirname, '../../chain.json');
+  const CHAIN_FILE = path.join(__dirname, '../../data/chain.json');  // task: data/ dir
 
   beforeEach(() => {
     // Clean any test chain

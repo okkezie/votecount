@@ -1,12 +1,13 @@
-import { Blockchain } from './Blockchain';
-import { Submission, Vote } from '../types';
-import { DeviceKeyManager } from '../security';
+import { Blockchain } from '../../src/blockchain/Blockchain';
+import { Submission, Vote } from '../../src/types';
+import { DeviceKeyManager } from '../../src/security';
 import * as fs from 'fs';
 import * as path from 'path';
 
 // Comprehensive Blockchain tests: all methods, execution paths (success, error, edge, dedup, auto-upvote, new fields)
+// Adapted for test move to __tests__/ , data/ persist , x-device-key
 describe('Blockchain', () => {
-  const CHAIN_FILE = path.join(__dirname, '../../chain.json');
+  const CHAIN_FILE = path.join(__dirname, '../../data/chain.json');  // task: data/ dir
   let blockchain: Blockchain;
 
   beforeEach(() => {

@@ -10,7 +10,7 @@ import { SimpleEventEmitter } from './utils';
 
 // VotingChainSDK retained from v2: clean class for offline, P2P, events, mobile compat
 // Adapted for combined Blockchain (with main's election Submission, validations)
-// SDK methods use x-header-key for deviceKey param in API (replaces id; validations/dupes in blockchain)
+// SDK methods use x-device-key for deviceKey param in API (replaces id; validations/dupes in blockchain)
 // Retain submitResult(data=election, unitId=pollingUnitId), voteOnSubmission etc.
 // Maintain design pattern.
 
@@ -35,18 +35,18 @@ export class VotingChainSDK implements VotingChainEvents {
     return Promise.resolve();
   }
 
-  // submitResult: API extended for x-header-key + x-nonce (dupe/auth)
+  // submitResult: API extended for x-device-key + x-nonce (dupe/auth)
   // data: election body (SubmissionBodySchema from main: stateId etc)
   // unitId: pollingUnitId
-  // deviceKey/nonce from x-header-key / x-nonce header
+  // deviceKey/nonce from x-device-key / x-nonce header
   // Uses KM.createSignedSubmission for rich Submission
   async submitResult(data: any, unitId: string = 'default', deviceKey?: string, nonce?: number): Promise<void> {
     const km = this.chain.getKeyManager();
-    // Validate x-header-key vs device (normalize PEM)
+    // Validate x-device-key vs device (normalize PEM)
     const normHeaderKey = km.normalizeKey(deviceKey || '');
     const normDeviceKey = km.normalizeKey(km.getPublicKey());
     if (normHeaderKey && normHeaderKey !== normDeviceKey) {
-      throw new Error('Invalid x-header-key (mismatch with device key)');
+      throw new Error('Invalid x-device-key (mismatch with device key)');
     }
     // nonce
     const useNonce = nonce || km.generateNonce();
@@ -60,14 +60,14 @@ export class VotingChainSDK implements VotingChainEvents {
     await this.chain.addSubmission(submission);
   }
 
-  // voteOnSubmission: similar, x-header-key + nonce
+  // voteOnSubmission: similar, x-device-key + nonce
   async voteOnSubmission(submissionId: string, value: number, deviceKey?: string, nonce?: number): Promise<void> {
     const km = this.chain.getKeyManager();
-    // Normalize for x-header-key PEM quirks
+    // Normalize for x-device-key PEM quirks
     const normHeaderKey = km.normalizeKey(deviceKey || '');
     const normDeviceKey = km.normalizeKey(km.getPublicKey());
     if (normHeaderKey && normHeaderKey !== normDeviceKey) {
-      throw new Error('Invalid x-header-key (mismatch with device key)');
+      throw new Error('Invalid x-device-key (mismatch with device key)');
     }
     const useNonce = nonce || km.generateNonce();
     if (!km.isValidNonce(useNonce)) {
@@ -106,7 +106,7 @@ export class VotingChainSDK implements VotingChainEvents {
     return this.p2p.getMultiaddr();
   }
 
-  // Device public key for /api/device-key endpoint (clients use in x-header-key)
+  // Device public key for /api/device-key endpoint (clients use in x-device-key)
   getDevicePublicKey(): string {
     return this.chain.getKeyManager().getPublicKey();
   }

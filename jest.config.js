@@ -8,8 +8,8 @@ module.exports = {
   collectCoverage: true,
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov'],
-  // Ignore app code + deps in coverage
-  coveragePathIgnorePatterns: ['/node_modules/', '/dist/', '/__tests__/'],
-  // Clear chain.json before/after tests for isolation
+  // Ignore app code + deps + data/ in coverage
+  coveragePathIgnorePatterns: ['/node_modules/', '/dist/', '/__tests__/', '/data/'],
+  // Clear data/chain.json before/after tests for isolation (task)
   setupFilesAfterEnv: ['<rootDir>/__tests__/test-setup.ts'],
 };

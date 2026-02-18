@@ -4,7 +4,7 @@ import { isValidChain } from './utils';
 
 // P2P sync: retained from v2 for chain syncing and merge resolution (longest, ts tie, conservative no-loss union txns)
 // Adapted for combined Blockchain class (uses replaceChain, getChain, emit)
-// Dynamic imports for libp2p stability; x-header-key not used in P2P (device keys internal)
+// Dynamic imports for libp2p stability; x-device-key not used in P2P (device keys internal)
 // For offline multi-device sync.
 
 // Note: mdns disabled for stability; tcp for Node, webrtc for RN
