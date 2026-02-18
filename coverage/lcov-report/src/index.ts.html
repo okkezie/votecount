@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">63.75% </span>
+                <span class="strong">66.25% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>51/80</span>
+                <span class='fraction'>53/80</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">63.75% </span>
+                <span class="strong">66.25% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>51/80</span>
+                <span class='fraction'>53/80</span>
             </div>
         
             
@@ -218,7 +218,9 @@
 <a name='L153'></a><a href='#L153'>153</a>
 <a name='L154'></a><a href='#L154'>154</a>
 <a name='L155'></a><a href='#L155'>155</a>
-<a name='L156'></a><a href='#L156'>156</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -269,13 +271,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">11x</span>
-<span class="cline-any cline-yes">11x</span>
-<span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -289,12 +292,13 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -416,7 +420,7 @@ fastify.post('/api/init', <span class="fstat-no" title="function not covered" >a
 // POST /api/submit : body election (SubmissionBodySchema from main), no submitterId; x-device-key + x-nonce for id/dupe
 fastify.post&lt;{ Body: any }&gt;('/api/submit', async (request, reply) =&gt; {
   try {
-    // Use getHeader for case-insensitive support (e.g., X-Header-Key from curl); task: x-device-key for validations/duplicate submissions
+    // Use getHeader for case-insensitive support (e.g., X-Device-Key from curl); task: x-device-key for validations/duplicate submissions
     let deviceKey = getHeader(request.headers, 'x-device-key');
     const nonce = parseInt(getHeader(request.headers, 'x-nonce') || <span class="branch-1 cbranch-no" title="branch not covered" >'0')</span>;
     <span class="missing-if-branch" title="if path not taken" >I</span>if (!deviceKey || isNaN(nonce)) {
@@ -424,13 +428,14 @@ fastify.post&lt;{ Body: any }&gt;('/api/submit', async (request, reply) =&gt; {
     }
     // Normalize PEM quirks from header/curl (KM helper)
     deviceKey = DeviceKeyManager.normalizeKey(deviceKey);
-    const payload = request.body as any;  // election data (stateId etc; Zod in KM/blockchain)
+    // Enforce Zod body validation (SubmissionBodySchema from main; ensures invalid/totals=400 , retain task/API tests)
+    const payload = SubmissionBodySchema.parse(request.body);  // throws on invalid (e.g. totals mismatch)
     const unitId = payload.pollingUnitId || <span class="branch-1 cbranch-no" title="branch not covered" >'default';</span>
     // SDK + blockchain retain main dupe/auto-upvote etc
     await sdk.submitResult(payload, unitId, deviceKey, nonce);
     return reply.send({ status: 'queued/submitted', unitId });
   } catch (err) {
-<span class="cstat-no" title="statement not covered" >    return reply.code(400).send({ error: (err as Error).message });</span>
+    return reply.code(400).send({ error: (err as Error).message });
   }
 });
 &nbsp;
@@ -444,12 +449,13 @@ fastify.post&lt;{ Body: any }&gt;('/api/vote', async (request, reply) =&gt; {
 <span class="cstat-no" title="statement not covered" >      return reply.code(401).send({ error: 'Missing x-device-key or x-nonce header (auth required)' });</span>
     }
     deviceKey = DeviceKeyManager.normalizeKey(deviceKey);
-    const body = request.body as any;  // {submissionId, value}
+    // Enforce Zod body validation (VoteBodySchema from main; ensures invalid=400 , retain task/API tests)
+    const body = VoteBodySchema.parse(request.body);  // throws on invalid
     const { submissionId, value } = body;
     await sdk.voteOnSubmission(submissionId, value, deviceKey, nonce);
     return reply.send({ status: 'vote queued' });
   } catch (err) {
-<span class="cstat-no" title="statement not covered" >    return reply.code(400).send({ error: (err as Error).message });</span>
+    return reply.code(400).send({ error: (err as Error).message });
   }
 });
 &nbsp;
@@ -535,7 +541,7 @@ export const blockchain = (sdk as any)['chain'];  // for tests expecting blockch
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-02-18T18:37:09.968Z
+                at 2026-02-18T18:42:57.647Z
             </div>
         <script src="../prettify.js"></script>
         <script>

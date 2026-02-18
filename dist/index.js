@@ -35,7 +35,7 @@ fastify.post('/api/init', async (request, reply) => {
 // POST /api/submit : body election (SubmissionBodySchema from main), no submitterId; x-device-key + x-nonce for id/dupe
 fastify.post('/api/submit', async (request, reply) => {
     try {
-        // Use getHeader for case-insensitive support (e.g., X-Header-Key from curl); task: x-device-key for validations/duplicate submissions
+        // Use getHeader for case-insensitive support (e.g., X-Device-Key from curl); task: x-device-key for validations/duplicate submissions
         let deviceKey = getHeader(request.headers, 'x-device-key');
         const nonce = parseInt(getHeader(request.headers, 'x-nonce') || '0');
         if (!deviceKey || isNaN(nonce)) {
@@ -43,7 +43,8 @@ fastify.post('/api/submit', async (request, reply) => {
         }
         // Normalize PEM quirks from header/curl (KM helper)
         deviceKey = security_1.DeviceKeyManager.normalizeKey(deviceKey);
-        const payload = request.body; // election data (stateId etc; Zod in KM/blockchain)
+        // Enforce Zod body validation (SubmissionBodySchema from main; ensures invalid/totals=400 , retain task/API tests)
+        const payload = types_1.SubmissionBodySchema.parse(request.body); // throws on invalid (e.g. totals mismatch)
         const unitId = payload.pollingUnitId || 'default';
         // SDK + blockchain retain main dupe/auto-upvote etc
         await sdk.submitResult(payload, unitId, deviceKey, nonce);
@@ -63,7 +64,8 @@ fastify.post('/api/vote', async (request, reply) => {
             return reply.code(401).send({ error: 'Missing x-device-key or x-nonce header (auth required)' });
         }
         deviceKey = security_1.DeviceKeyManager.normalizeKey(deviceKey);
-        const body = request.body; // {submissionId, value}
+        // Enforce Zod body validation (VoteBodySchema from main; ensures invalid=400 , retain task/API tests)
+        const body = types_1.VoteBodySchema.parse(request.body); // throws on invalid
         const { submissionId, value } = body;
         await sdk.voteOnSubmission(submissionId, value, deviceKey, nonce);
         return reply.send({ status: 'vote queued' });

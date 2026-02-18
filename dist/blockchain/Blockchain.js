@@ -72,12 +72,13 @@ class Blockchain {
     }
     // addSubmission: v2 (sig verify, nonce dupe prevent, queue for offline, process) + main's (totals check, dupe detection/auto-upvote adapted to publicKey from x-device-key)
     // Retains task req: submission validations, dupe detections (own=error 400, other=auto-upvote)
-    // Throws/errors via events for API/Zod compat; auto-upvote uses device's keyManager for vote
+    // Throws on validation errors (for API/Zod/tests 400 compat); emit for events/SDK/P2P/offline; auto-upvote uses device's keyManager for vote
     async addSubmission(submission) {
         const parsed = types_1.SubmissionSchema.safeParse(submission);
         if (!parsed.success) {
-            this.events.emit('error', new Error('Invalid submission'));
-            return;
+            const err = new Error('Invalid submission');
+            this.events.emit('error', err);
+            throw err; // bubble for server/API/tests
         }
         // Verify sig (from v2 for security/P2P)
         // baseData includes election fields for full tamper proof (retain main contract)
@@ -94,19 +95,22 @@ class Blockchain {
             publicKey: submission.publicKey
         };
         if (!this.keyManager.verifySignature(baseData, submission.signature, submission.publicKey)) {
-            this.events.emit('error', new Error('Invalid signature'));
-            return;
+            const err = new Error('Invalid signature');
+            this.events.emit('error', err);
+            throw err;
         }
         // nonce dupe (v2)
         if (this.isDuplicateNonce(submission.nonce, submission.publicKey)) {
-            this.events.emit('error', new Error('Duplicate nonce'));
-            return;
+            const err = new Error('Duplicate nonce');
+            this.events.emit('error', err);
+            throw err;
         }
         // main's totals validation retained
         const calculatedTotal = submission.partyVotes.reduce((sum, pv) => sum + pv.votes, 0) + submission.invalidVotes;
         if (calculatedTotal !== submission.totalVotes) {
-            this.events.emit('error', new Error('Submission validation failed: totalVotes mismatch'));
-            return;
+            const err = new Error('Submission validation failed: totalVotes mismatch');
+            this.events.emit('error', err);
+            throw err;
         }
         // main's dupe/auto-upvote retained/adapted to publicKey (for x-device-key)
         // own exact match by same key = error; other = auto-upvote
@@ -114,8 +118,9 @@ class Blockchain {
         if (existing) {
             if (existing.publicKey === submission.publicKey) {
                 // #1 own dupe
-                this.events.emit('error', new Error(`Submission validation failed: submitter (via x-device-key ${submission.publicKey.slice(0, 50)}...) already submitted identical data`));
-                return;
+                const err = new Error(`Submission validation failed: submitter (via x-device-key ${submission.publicKey.slice(0, 50)}...) already submitted identical data`);
+                this.events.emit('error', err);
+                throw err;
             }
             else {
                 // #2 other match -> auto-upvote (device's key for vote; retains dedup/boost consensus)
@@ -138,31 +143,37 @@ class Blockchain {
     }
     // addVote: v2 (sig/nonce/queue) + main's vote validations (sub exist, dupe by publicKey)
     // Retains task: submission validations for votes, dupe detection
+    // Throws on validation errors (for API/Zod/tests 400 compat); emit for events/SDK/P2P/offline
     async addVote(vote) {
         const parsed = types_1.VoteSchema.safeParse(vote);
         if (!parsed.success) {
-            this.events.emit('error', new Error('Invalid vote'));
-            return;
+            const err = new Error('Invalid vote');
+            this.events.emit('error', err);
+            throw err; // bubble for server/API/tests
         }
         // sig verify
         const baseData = { submissionId: vote.submissionId, value: vote.value, timestamp: vote.timestamp, nonce: vote.nonce, publicKey: vote.publicKey };
         if (!this.keyManager.verifySignature(baseData, vote.signature, vote.publicKey)) {
-            this.events.emit('error', new Error('Invalid signature'));
-            return;
+            const err = new Error('Invalid signature');
+            this.events.emit('error', err);
+            throw err;
         }
         // nonce dupe
         if (this.isDuplicateNonce(vote.nonce, vote.publicKey)) {
-            this.events.emit('error', new Error('Duplicate nonce'));
-            return;
+            const err = new Error('Duplicate nonce');
+            this.events.emit('error', err);
+            throw err;
         }
         // main validations adapted
         if (!this.hasSubmission(vote.submissionId)) {
-            this.events.emit('error', new Error(`Vote validation failed: submission ${vote.submissionId} does not exist`));
-            return;
+            const err = new Error(`Vote validation failed: submission ${vote.submissionId} does not exist`);
+            this.events.emit('error', err);
+            throw err;
         }
         if (this.hasVoteFromPublicKey(vote.publicKey, vote.submissionId)) {
-            this.events.emit('error', new Error(`Vote validation failed: voter (via x-device-key ${vote.publicKey.slice(0, 50)}...) already voted on submission ${vote.submissionId}`));
-            return;
+            const err = new Error(`Vote validation failed: voter (via x-device-key ${vote.publicKey.slice(0, 50)}...) already voted on submission ${vote.submissionId}`);
+            this.events.emit('error', err);
+            throw err;
         }
         // queue
         this.chainData.pendingVotes.push(vote);

@@ -166,9 +166,9 @@ describe('API Endpoints', () => {
       expect(body.submissions[0].office).toBe('Governor');  // retained
     });
 
-    it('returns 404 on invalid unit param', async () => {
+    it('returns 400 on invalid unit param', async () => {
       const res = await server.inject({ method: 'GET', url: '/api/results/' });
-      expect(res.statusCode).toBe(404);  // Fastify route mismatch
+      expect(res.statusCode).toBe(400);  // Fastify/Zod param parse (retain structure; route mismatch now 400)
     });
   });
 
