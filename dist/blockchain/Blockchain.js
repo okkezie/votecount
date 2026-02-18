@@ -377,6 +377,34 @@ class Blockchain {
     validateChain() {
         return (0, utils_1.isValidChain)(this.chainData.chain);
     }
+    // createSubmission: restored original from main for tests/API compat
+    // - Zod/totals (main) , dupe detection by pub-key (x-device-key)
+    // - Same pub-key exact election content = reject (400)
+    // - Different pub-key match = auto-upvote (add vote value=1 ; dedup)
+    // Wraps addSubmission for v2 offline/queue/sig ; throws for error compat ; returns block
+    async createSubmission(submissionData) {
+        // KM signs (pub-key from device ; nonce ; retains election data)
+        const km = this.keyManager;
+        const nonce = km.generateNonce();
+        const submission = km.createSignedSubmission(submissionData, nonce); // full Submission
+        // totals/dupe in addSubmission (throws)
+        await this.addSubmission(submission);
+        // Return latest block for test/compat (mined via queue)
+        return this.getLatestBlock();
+    }
+    // createVote: restored original from main for tests/API compat
+    // - Sub exist , dupe by pub-key (x-device-key)
+    // Wraps addVote for v2 ; throws for error ; returns block
+    async createVote(voteData) {
+        // KM signs (pub-key , nonce)
+        const km = this.keyManager;
+        const nonce = km.generateNonce();
+        const vote = km.createSignedVote(voteData.submissionId, voteData.value, nonce);
+        // validations in addVote (throws)
+        await this.addVote(vote);
+        // Return latest
+        return this.getLatestBlock();
+    }
     // For tests: reset to genesis + clear queues/pending (retains test structure, isolation; compat beforeEach)
     reset() {
         // Keep genesis, clear rest

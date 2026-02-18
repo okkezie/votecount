@@ -46,9 +46,28 @@ fastify.post('/api/submit', async (request, reply) => {
         // Enforce Zod body validation (SubmissionBodySchema from main; ensures invalid/totals=400 , retain task/API tests)
         const payload = types_1.SubmissionBodySchema.parse(request.body); // throws on invalid (e.g. totals mismatch)
         const unitId = payload.pollingUnitId || 'default';
-        // SDK + blockchain retain main dupe/auto-upvote etc
-        await sdk.submitResult(payload, unitId, deviceKey, nonce);
-        return reply.send({ status: 'queued/submitted', unitId });
+        // SDK handles key/nonce ; chain.createSubmission restored for original dupe/auto-upvote behavior (main)
+        // (bubbles error for 400 ; queued/mined via addSubmission)
+        await sdk.submitResult(payload, unitId, deviceKey, nonce); // legacy SDK compat
+        const block = await sdk['chain'].createSubmission(payload); // original behavior + block
+        // Adapt response for original main contract (sub or auto-vote case)
+        const tx = block.transactions[block.transactions.length - 1]; // last tx ; ! safe per design (one tx/block)
+        if ('stateId' in tx) { // Submission
+            return reply.code(201).send({
+                message: 'Submission added to blockchain',
+                block,
+                submission: tx // original
+            });
+        }
+        else {
+            // auto-upvote case
+            return reply.code(200).send({
+                message: 'Duplicate submission by another user detected; auto-upvoted existing',
+                block,
+                vote: tx,
+                existingSubmissionId: tx.submissionId
+            });
+        }
     }
     catch (err) {
         return reply.code(400).send({ error: err.message });
@@ -67,8 +86,17 @@ fastify.post('/api/vote', async (request, reply) => {
         // Enforce Zod body validation (VoteBodySchema from main; ensures invalid=400 , retain task/API tests)
         const body = types_1.VoteBodySchema.parse(request.body); // throws on invalid
         const { submissionId, value } = body;
-        await sdk.voteOnSubmission(submissionId, value, deviceKey, nonce);
-        return reply.send({ status: 'vote queued' });
+        // SDK handles key/nonce ; chain.createVote restored for original vote validation behavior (main: exist/dupe by key)
+        // (bubbles error for 400 ; queued/mined via addVote)
+        await sdk.voteOnSubmission(submissionId, value, deviceKey, nonce); // legacy SDK compat
+        const block = await sdk['chain'].createVote({ submissionId, value });
+        // Original response
+        const vote = block.transactions[block.transactions.length - 1];
+        return reply.code(201).send({
+            message: 'Vote added to blockchain',
+            block,
+            vote
+        });
     }
     catch (err) {
         return reply.code(400).send({ error: err.message });

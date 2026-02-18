@@ -26,6 +26,8 @@ export declare class Blockchain {
     private getAllDataForUnit;
     getResults(pollingUnitId: string): ConsensusResult;
     validateChain(): boolean;
+    createSubmission(submissionData: any): Promise<Block>;
+    createVote(voteData: any): Promise<Block>;
     reset(): void;
 }
 //# sourceMappingURL=Blockchain.d.ts.map
