@@ -18,11 +18,18 @@ app.post('/api/init', async (req, res) => {
     await sdk.init();
     res.json({ status: 'initialized' });
 });
+// REST endpoints restored to original payloads for backward compat
+// - /submit: full election result payload (infer unitId=pollingUnitId, drop submitterId - uses device key from 'auth token'/KM)
+// - /vote: keep submissionId/value, drop voterId (device key simulates auth token)
+// Only change: ids from auth/device; data/unitId passed to SDK/blockchain
 app.post('/api/submit', async (req, res) => {
     try {
-        const { data, unitId } = req.body;
-        await sdk.submitResult(data, unitId);
-        res.json({ status: 'queued/submitted' });
+        const payload = req.body; // original: {stateId, pollingUnitId, electionId, office, partyVotes, totalVotes, invalidVotes, submitterId}
+        // Simulate auth token: drop submitterId, use device key (publicKey/nonce in chain)
+        const { submitterId, ...data } = payload; // remove submitterId
+        const unitId = payload.pollingUnitId || 'default'; // infer unitId from pollingUnitId for grouping/results
+        await sdk.submitResult(data, unitId); // data includes election details
+        res.json({ status: 'queued/submitted', unitId, note: 'submitterId dropped; used device key' });
     }
     catch (err) {
         res.status(400).json({ error: err.message });
@@ -30,9 +37,10 @@ app.post('/api/submit', async (req, res) => {
 });
 app.post('/api/vote', async (req, res) => {
     try {
-        const { submissionId, value } = req.body;
+        const { submissionId, voterId, value } = req.body; // original payload
+        // Simulate auth token: drop voterId, use device key for sig/nonce
         await sdk.voteOnSubmission(submissionId, value);
-        res.json({ status: 'vote queued' });
+        res.json({ status: 'vote queued', note: 'voterId dropped; used device key from auth' });
     }
     catch (err) {
         res.status(400).json({ error: err.message });

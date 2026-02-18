@@ -42,14 +42,33 @@ See RN setup below.
    npm start  # or npm run dev for ts-node (transpile-only)
    ```
    - Server: http://localhost:3000
-   - Test e.g.:
+   - Test e.g. (REST API restored to original payloads; only submitterId/voterId dropped - inferred from device key/auth token):
      ```
      curl -X POST http://localhost:3000/api/init
-     curl -X POST http://localhost:3000/api/submit -H "Content-Type: application/json" -d '{"data": {"vote": "yes"}, "unitId": "election-1"}'
-     curl -X POST http://localhost:3000/api/vote -H "Content-Type: application/json" -d '{"submissionId": "uuid-here", "value": 1}'
-     curl http://localhost:3000/api/results/election-1
+     # Original submit payload (election results; unitId inferred from pollingUnitId, submitterId auto from key)
+     curl -X POST http://localhost:3000/api/submit -H "Content-Type: application/json" -d '{
+       "stateId": "CA",
+       "pollingUnitId": "PU001",
+       "electionId": "ELEC2024",
+       "office": "Governor",
+       "partyVotes": [
+         {"party": "Dem", "votes": 150},
+         {"party": "Rep", "votes": 100}
+       ],
+       "totalVotes": 260,
+       "invalidVotes": 10,
+       "submitterId": "submitter1"  # dropped; uses device key
+     }'
+     # Original vote payload (voterId dropped)
+     curl -X POST http://localhost:3000/api/vote -H "Content-Type: application/json" -d '{
+       "submissionId": "1b901e9c-6a43-4318-8b78-d11fbf6585e7",
+       "voterId": "voter4",  # dropped; uses device key from auth
+       "value": 1
+     }'
+     curl http://localhost:3000/api/results/PU001
      ```
    - P2P: get multiaddr from logs/SDK, sync e.g. via /api/sync with peer addrs.
+   - getResults(unitId): use pollingUnitId (e.g., PU001) for consensus view.
 
 3. Build/Run: Data persists locally, supports offline (queues mined async when online).
 

@@ -27,9 +27,54 @@
       "previousHash": "0fe0fbd6d9c6a68e2d0632af064da3ec6afbf0a1e5c8fb8651860ebf152742dd",
       "nonce": 5625,
       "hash": "000c97fc25ccd4f4563e86e9bdb06f69845acea8c60aeb23a400448551d7dc39"
+    },
+    {
+      "index": 2,
+      "timestamp": 1771423006212,
+      "transactions": [
+        {
+          "id": "e1207cd6-3762-41bc-8ea9-374a39d5b129",
+          "unitId": "default",
+          "timestamp": 1771423006133,
+          "signature": "MEUCID+KqiwyPVa31cm99BLfLo7zIHRXZsnRiSh6gWdYrKMRAiEAuKhMo5Bh/bqzIDP52uDDpTUuACZmGJlwa8/dWxEvYfI=",
+          "nonce": 1771423006133,
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+        }
+      ],
+      "previousHash": "000c97fc25ccd4f4563e86e9bdb06f69845acea8c60aeb23a400448551d7dc39",
+      "nonce": 2801,
+      "hash": "00018dcd65a2f2592f71a28c194eec709b0f3e0ca4a6e55d7966c4379993a06d"
+    },
+    {
+      "index": 3,
+      "timestamp": 1771423006551,
+      "transactions": [
+        {
+          "id": "7bbaf382-e761-44f7-b3d3-76bb5906ac18",
+          "submissionId": "1b901e9c-6a43-4318-8b78-d11fbf6585e7",
+          "value": 1,
+          "timestamp": 1771423006528,
+          "signature": "MEYCIQDBh+Ptm3Y5IdOSzbZyViC7TtMdlU1pEQewQ9gqdYCoogIhAPoqVXHwxFgX9i0bdA/ciWdfHSW4HpUzqmJ776BvXlKF",
+          "nonce": 1771423006527,
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+        }
+      ],
+      "previousHash": "00018dcd65a2f2592f71a28c194eec709b0f3e0ca4a6e55d7966c4379993a06d",
+      "nonce": 401,
+      "hash": "0007649998ee8d60af25659ec8ec145179b50ff1117088dbf9ee68ccd4eef219"
     }
   ],
   "pendingSubmissions": [],
-  "pendingVotes": [],
-  "nonceCounter": 1
+  "pendingVotes": [
+    {
+      "id": "be6beef6-1746-48f4-a2eb-f252ab0bb4ad",
+      "submissionId": "1b901e9c-6a43-4318-8b78-d11fbf6585e7",
+      "value": 1,
+      "timestamp": 1771424070425,
+      "signature": "MEYCIQC6u5kNxNMLTU+mpbPXEZhpkhr4iK8hz4ZBiRoowlhGxgIhAJvzm87uffDAKM97pT5cT3hav3sLGUzJee9/EsE96krO",
+      "nonce": 1771424070424,
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+    }
+  ],
+  "nonceCounter": 4
 }
