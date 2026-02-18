@@ -18,18 +18,28 @@ app.post('/api/init', async (req, res) => {
     await sdk.init();
     res.json({ status: 'initialized' });
 });
-// REST endpoints restored to original payloads for backward compat
-// - /submit: full election result payload (infer unitId=pollingUnitId, drop submitterId - uses device key from 'auth token'/KM)
-// - /vote: keep submissionId/value, drop voterId (device key simulates auth token)
-// Only change: ids from auth/device; data/unitId passed to SDK/blockchain
+// REST endpoints restored to original payloads for backward compat + header auth
+// Headers required: x-device-key (publicKey from device), x-nonce (unique int, anti-dupe)
+// - Simulates auth token (drop submitterId/voterId; validate in SDK/keyManager)
+// - /submit: full election result payload (infer unitId=pollingUnitId)
+// - /vote: keep submissionId/value
+// Payloads unchanged except dropped ids; nonce/key enforced for security
 app.post('/api/submit', async (req, res) => {
     try {
+        let deviceKey = req.headers['x-device-key'];
+        const nonce = parseInt(req.headers['x-nonce']);
+        if (!deviceKey || isNaN(nonce)) {
+            return res.status(401).json({ error: 'Missing x-device-key or x-nonce header (auth required)' });
+        }
+        // Normalize PEM key header (multi-line from file/curl; remove newlines/whitespace for robust compare)
+        deviceKey = deviceKey.replace(/\\n|\n|\r|\s/g, '').trim();
         const payload = req.body; // original: {stateId, pollingUnitId, electionId, office, partyVotes, totalVotes, invalidVotes, submitterId}
-        // Simulate auth token: drop submitterId, use device key (publicKey/nonce in chain)
-        const { submitterId, ...data } = payload; // remove submitterId
-        const unitId = payload.pollingUnitId || 'default'; // infer unitId from pollingUnitId for grouping/results
-        await sdk.submitResult(data, unitId); // data includes election details
-        res.json({ status: 'queued/submitted', unitId, note: 'submitterId dropped; used device key' });
+        // Drop submitterId (use header key), infer unitId
+        const { submitterId, ...data } = payload;
+        const unitId = payload.pollingUnitId || 'default';
+        // Pass to SDK for validation
+        await sdk.submitResult(data, unitId, deviceKey, nonce);
+        res.json({ status: 'queued/submitted', unitId, note: 'validated via x-device-key/nonce headers' });
     }
     catch (err) {
         res.status(400).json({ error: err.message });
@@ -37,10 +47,17 @@ app.post('/api/submit', async (req, res) => {
 });
 app.post('/api/vote', async (req, res) => {
     try {
+        let deviceKey = req.headers['x-device-key'];
+        const nonce = parseInt(req.headers['x-nonce']);
+        if (!deviceKey || isNaN(nonce)) {
+            return res.status(401).json({ error: 'Missing x-device-key or x-nonce header (auth required)' });
+        }
+        // Normalize PEM key header (multi-line from file/curl; remove newlines/whitespace for robust compare)
+        deviceKey = deviceKey.replace(/\\n|\n|\r|\s/g, '').trim();
         const { submissionId, voterId, value } = req.body; // original payload
-        // Simulate auth token: drop voterId, use device key for sig/nonce
-        await sdk.voteOnSubmission(submissionId, value);
-        res.json({ status: 'vote queued', note: 'voterId dropped; used device key from auth' });
+        // Drop voterId, pass headers for validation
+        await sdk.voteOnSubmission(submissionId, value, deviceKey, nonce);
+        res.json({ status: 'vote queued', note: 'validated via x-device-key/nonce from auth' });
     }
     catch (err) {
         res.status(400).json({ error: err.message });

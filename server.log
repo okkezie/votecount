@@ -2,3 +2,4 @@
 > zed-base@1.0.0 dev
 > ts-node --transpile-only src/server.ts
 
+REST server running on http://localhost:3000

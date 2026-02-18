@@ -5,8 +5,8 @@ export declare class VotingChainSDK implements VotingChainEvents {
     private eventEmitter;
     constructor();
     init(): Promise<void>;
-    submitResult(data: any, unitId?: string): Promise<void>;
-    voteOnSubmission(submissionId: string, value: number): Promise<void>;
+    submitResult(data: any, unitId?: string, deviceKey?: string, nonce?: number): Promise<void>;
+    voteOnSubmission(submissionId: string, value: number, deviceKey?: string, nonce?: number): Promise<void>;
     getResults(unitId: string): ResultSummary;
     syncWithPeers(peerMultiaddrs?: string[]): Promise<void>;
     setOnline(online: boolean): void;

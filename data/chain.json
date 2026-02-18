@@ -64,7 +64,30 @@
       "hash": "0007649998ee8d60af25659ec8ec145179b50ff1117088dbf9ee68ccd4eef219"
     }
   ],
-  "pendingSubmissions": [],
+  "pendingSubmissions": [
+    {
+      "id": "581972bb-f84f-4612-8a34-663370381eae",
+      "unitId": "PU003",
+      "data": {
+        "stateId": "CA",
+        "pollingUnitId": "PU003",
+        "electionId": "ELEC2024",
+        "office": "Gov",
+        "partyVotes": [
+          {
+            "party": "Dem",
+            "votes": 100
+          }
+        ],
+        "totalVotes": 110,
+        "invalidVotes": 0
+      },
+      "timestamp": 1771424517424,
+      "signature": "MEUCIQC+xsZeQXB9+pKs1LayZKE74TYFK4CykOEE9W9VJY7ddQIgVP0CRF0UIxkVA+tRQ8Xn/lsySwIlG7YIzE/OuzXhSKg=",
+      "nonce": 1771424517424,
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
+    }
+  ],
   "pendingVotes": [
     {
       "id": "be6beef6-1746-48f4-a2eb-f252ab0bb4ad",
@@ -76,5 +99,5 @@
       "publicKey": "-----BEGIN PUBLIC KEY-----\nMFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEHtNv0WLdMdpUwssNSCSDY0aB2PuY5/bh\nTZZU1Fqvh6WAfuHo70HDXvLS5tsuafxNx2WXEgyEv3mpZP3BcwjjPw==\n-----END PUBLIC KEY-----\n"
     }
   ],
-  "nonceCounter": 4
+  "nonceCounter": 5
 }

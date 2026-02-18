@@ -7,9 +7,11 @@ import { generateId } from './utils';
 
 export class DeviceKeyManager {
   private keyPair: KeyPair;
+  private usedNonces: Set<number> = new Set();  // track for duplicate prevention (persist in keys.json)
+  private nonceCounter: number = 0;
 
   constructor() {
-    // Load or generate persistent device keys
+    // Load or generate persistent device keys + nonce state
     this.keyPair = this.loadOrGenerateKeys();
   }
 
@@ -17,7 +19,13 @@ export class DeviceKeyManager {
     const keyFile = require('path').join(require('fs').constants ? process.cwd() + '/data' : '', 'keys.json'); // simple
     try {
       if (require('fs').existsSync(keyFile)) {
-        return JSON.parse(require('fs').readFileSync(keyFile, 'utf8'));
+        const loaded = JSON.parse(require('fs').readFileSync(keyFile, 'utf8'));
+        // Load nonces/counter if present for persistence
+        if (loaded.usedNonces) {
+          this.usedNonces = new Set(loaded.usedNonces);
+          this.nonceCounter = loaded.nonceCounter || 0;
+        }
+        return loaded.keyPair || loaded;  // compat
       }
     } catch {}
     // Generate ECDSA keypair
@@ -27,14 +35,44 @@ export class DeviceKeyManager {
       privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     });
     const kp: KeyPair = { publicKey, privateKey };
-    try {
-      require('fs').writeFileSync(keyFile, JSON.stringify(kp));
-    } catch {}
+    this.saveKeyState(kp);
     return kp;
+  }
+
+  private saveKeyState(kp: KeyPair): void {
+    const keyFile = require('path').join(require('fs').constants ? process.cwd() + '/data' : '', 'keys.json');
+    try {
+      const state = {
+        keyPair: kp,
+        usedNonces: Array.from(this.usedNonces),
+        nonceCounter: this.nonceCounter,
+      };
+      require('fs').writeFileSync(keyFile, JSON.stringify(state));
+    } catch {}
   }
 
   getPublicKey(): string {
     return this.keyPair.publicKey;
+  }
+
+  // Generate unique nonce (incremental + timestamp for device-local anti-dupe)
+  generateNonce(): number {
+    this.nonceCounter++;
+    const nonce = this.nonceCounter + Date.now();  // unique
+    this.usedNonces.add(nonce);
+    this.saveKeyState(this.keyPair);  // persist
+    return nonce;
+  }
+
+  // Check/validate nonce (for headers/API)
+  isValidNonce(nonce: number): boolean {
+    if (this.usedNonces.has(nonce)) {
+      return false;  // duplicate
+    }
+    this.usedNonces.add(nonce);
+    this.nonceCounter = Math.max(this.nonceCounter, nonce);
+    this.saveKeyState(this.keyPair);
+    return true;
   }
 
   // Sign transaction data with private key (ECDSA)

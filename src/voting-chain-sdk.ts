@@ -41,19 +41,39 @@ export class VotingChainSDK implements VotingChainEvents {
   }
 
   // submitResult(data): queue or process; uses device keys, nonce
-  async submitResult(data: any, unitId: string = 'default'): Promise<void> {
+  // Extended for API: validate x-device-key header + x-nonce (dupe prevention)
+  async submitResult(data: any, unitId: string = 'default', deviceKey?: string, nonce?: number): Promise<void> {
     const km = this.chain.getKeyManager();
-    // Use incremental nonce from chain
-    const nonce = Date.now(); // simple unique, or from counter
-    const submission = km.createSignedSubmission(unitId, data, nonce);
+    // Validate header key matches device (auth token sim)
+    // Normalize for PEM header quirks (newlines from curl/file)
+    const normHeaderKey = deviceKey ? deviceKey.replace(/\\n|\n|\r|\s/g, '').trim() : '';
+    const normDeviceKey = km.getPublicKey().replace(/\\n|\n|\r|\s/g, '').trim();
+    if (normHeaderKey && normHeaderKey !== normDeviceKey) {
+      throw new Error('Invalid x-device-key header (mismatch with device key)');
+    }
+    // Validate/use provided nonce (or generate); dupe check
+    const useNonce = nonce || km.generateNonce();
+    if (!km.isValidNonce(useNonce)) {
+      throw new Error('Duplicate or invalid x-nonce (prevents replay)');
+    }
+    const submission = km.createSignedSubmission(unitId, data, useNonce);
     await this.chain.addSubmission(submission);
   }
 
   // voteOnSubmission
-  async voteOnSubmission(submissionId: string, value: number): Promise<void> {
+  // Extended for API: validate x-device-key + x-nonce headers
+  async voteOnSubmission(submissionId: string, value: number, deviceKey?: string, nonce?: number): Promise<void> {
     const km = this.chain.getKeyManager();
-    const nonce = Date.now();
-    const vote = km.createSignedVote(submissionId, value, nonce);
+    // Validate key header
+    if (deviceKey && deviceKey !== km.getPublicKey()) {
+      throw new Error('Invalid x-device-key header (mismatch with device key)');
+    }
+    // Validate/use nonce
+    const useNonce = nonce || km.generateNonce();
+    if (!km.isValidNonce(useNonce)) {
+      throw new Error('Duplicate or invalid x-nonce (prevents replay)');
+    }
+    const vote = km.createSignedVote(submissionId, value, useNonce);
     await this.chain.addVote(vote);
   }
 
