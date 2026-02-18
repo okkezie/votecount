@@ -44,21 +44,34 @@ src/
 └── index.ts             # Fastify server setup, endpoints
 ```
 
-## API Endpoints
-- `POST /submit` : Submit aggregated result → validated → tx → mine. **New**: own exact dupe → 400; other user's exact match → auto-upvote existing (no dupe sub).
-- `POST /vote` : Vote (1 or -1) on a submission → tx → mine. **Validations**: submission must exist; one vote max per (voterId, submissionId).
-- `GET /results/:unit` : Get subs, votes, consensus for pollingUnitId.
-- `GET /chain` : Full blockchain.
-- `GET /validate` : Chain validity check.
+## API Endpoints (v2 contract retained)
+- `POST /api/submit` : Submit aggregated result (body: stateId/pollingUnitId/.../partyVotes; **no** submitterId) → validated (Zod/main rules) → tx/queue → mine. **New**: own exact dupe → 400; other match → auto-upvote. Use headers for id/dupe.
+- `POST /api/vote` : Vote on submission (body: submissionId/value; **no** voterId) → validations (exist/dupe) → tx/queue.
+- `GET /api/results/:unitId` : Subs/votes/consensus for pollingUnitId (merged Result).
+- `GET /api/chain` : Full blockchain.
+- `GET /api/validate` : Chain validity.
+- Additional: /api/init , /api/sync , /api/set-online (offline/P2P) , /api/device-key .
+
+Headers required for /submit|/vote: `x-header-key` (publicKey from /device-key ; replaces ids for validations/dupe detect), `x-nonce` (unique anti-replay).
 
 ## Example Usage with curl
 
+First, init and get key:
+```bash
+curl -X POST http://localhost:3000/api/init
+# Get normalized key for x-header-key
+KEY=$(curl -s http://localhost:3000/api/device-key | jq -r .normalized)
+echo "Use key: $KEY"
+```
+
 ### 1. Submit a result (for polling unit "PU001")
-**Note**: Submission structure updated: added `stateId`/`office`; `candidateVotes` → `partyVotes` (party instead of candidate) for party-based aggregation.
+**Note**: Body uses main election structure (stateId/office/partyVotes); ids dropped (use x-header-key); totals validated; own dupe=400 , other=auto-upvote (dedup).
 
 ```bash
-curl -X POST http://localhost:3000/submit \
+curl -X POST http://localhost:3000/api/submit \
   -H "Content-Type: application/json" \
+  -H "x-header-key: $KEY" \
+  -H "x-nonce: $(date +%s%N)" \
   -d '{
     "stateId": "CA",
     "pollingUnitId": "PU001",
@@ -69,46 +82,52 @@ curl -X POST http://localhost:3000/submit \
       {"party": "Rep", "votes": 100}
     ],
     "totalVotes": 260,
-    "invalidVotes": 10,
-    "submitterId": "submitter1"
+    "invalidVotes": 10
   }'
 ```
-- **Normal (new unique)**: 201, `message: "Submission added..."`, `submission` + block.
-- **Own dupe exact content**: 400 error (e.g. "submitter X already submitted identical data").
-- **Other user's exact match**: 200, `message: "Duplicate... auto-upvoted..."`, `vote` + block (dedups chain).
+- **Normal**: 200 , `{"status": "queued/submitted"}` (mined block internal).
+- **Own dupe exact**: 400 (e.g. "...already submitted identical data" - retained).
+- **Other match**: 200 (auto-upvote via key).
 
-### 2. Vote on a submission (use submission ID from above, e.g. "xxx")
+### 2. Vote on a submission (use ID from submit resp/chain)
 ```bash
-curl -X POST http://localhost:3000/vote \
+curl -X POST http://localhost:3000/api/vote \
   -H "Content-Type: application/json" \
+  -H "x-header-key: $KEY" \
+  -H "x-nonce: $(date +%s%N)" \
   -d '{
     "submissionId": "REPLACE_WITH_SUBMISSION_ID",
-    "voterId": "voter1",
     "value": 1
   }'
 ```
 **Notes**: 
-- Dupe vote (same voterId + submissionId) or vote on non-existent submission → 400 error.
-- Different voters OK (enables consensus).
-- Example: use real ID from /submit.
+- Dupe vote (same key + submissionId) or non-existent sub → 400 (retained main vals).
+- Different keys OK for consensus.
+- Use real ID e.g. from chain or results.
 
-### 3. Get results + consensus for unit
+### 3. Get results/consensus
 ```bash
-curl http://localhost:3000/results/PU001
+curl http://localhost:3000/api/results/PU001
 ```
-Returns: submissions, votes, consensusSubmission (the one with max net >0 votes; null if none positive).
+Returns: submissions (with net/verified), votes, consensusSubmission (max net>0), netScore, aggregatedResult.
 
 ### 4. Get full chain
 ```bash
-curl http://localhost:3000/chain | jq
+curl http://localhost:3000/api/chain | jq
 ```
-(Shows blocks with index, hash starting "000", transactions.)
 
-### 5. Validate chain
+### 5. Sync/offline/validate examples
 ```bash
-curl http://localhost:3000/validate
+curl -X POST http://localhost:3000/api/set-online -H "Content-Type: application/json" -d '{"online": false}'  # toggle offline
+curl -X POST http://localhost:3000/api/sync -H "Content-Type: application/json" -d '{"peers": ["/ip4/..."]}'  # P2P
+curl http://localhost:3000/api/validate
 ```
-Returns: {"valid": true}
+
+Headers case-tolerant (X-Header-Key OK); use normalized key to avoid PEM mismatch. 
+
+## Testing Notes
+- Triggers mining/PoW ; offline queues when set false , catch-up on online.
+- Dupes/validations by x-header-key ; full coverage in tests.
 
 ## Testing Notes
 - Each submit/vote triggers mining (lightweight PoW ~quick for "000").

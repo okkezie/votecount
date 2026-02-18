@@ -9,12 +9,17 @@ const voting_chain_sdk_1 = require("./voting-chain-sdk");
 const types_1 = require("./types");
 const security_1 = require("./security"); // static normalize for x-header-key
 // Fastify server refactored to v2 API endpoints/contract (/api/*), retain main's Zod validation, error handling, export for tests
-// Headers: x-header-key (task: place of ids for validations/dupe detect), x-nonce
+// Headers: x-header-key (task: place of ids for validations/dupe detect), x-nonce (case-insensitive tolerant)
 // SDK + blockchain handles offline, sync, rich Submission etc.
 // Singleton SDK
 const fastify = (0, fastify_1.default)({ logger: true });
 const sdk = new voting_chain_sdk_1.VotingChainSDK();
 exports.sdk = sdk;
+// Helper: case-insensitive header get (Fastify lowercases keys; tolerates X-Header-Key etc from curl/clients)
+const getHeader = (headers, name) => {
+    const lowerName = name.toLowerCase();
+    return (headers[lowerName] || headers[name] || '');
+};
 // Basic error handler retained from main
 fastify.setErrorHandler((error, request, reply) => {
     fastify.log.error(error);
@@ -30,8 +35,9 @@ fastify.post('/api/init', async (request, reply) => {
 // POST /api/submit : body election (SubmissionBodySchema from main), no submitterId; x-header-key + x-nonce for id/dupe
 fastify.post('/api/submit', async (request, reply) => {
     try {
-        let deviceKey = request.headers['x-header-key']; // task req: x-header-key for validations/duplicate submissions
-        const nonce = parseInt(request.headers['x-nonce'] || '0');
+        // Use getHeader for case-insensitive support (e.g., X-Header-Key from curl); task: x-header-key for validations/duplicate submissions
+        let deviceKey = getHeader(request.headers, 'x-header-key');
+        const nonce = parseInt(getHeader(request.headers, 'x-nonce') || '0');
         if (!deviceKey || isNaN(nonce)) {
             return reply.code(401).send({ error: 'Missing x-header-key or x-nonce header (auth required)' });
         }
@@ -48,10 +54,11 @@ fastify.post('/api/submit', async (request, reply) => {
     }
 });
 // POST /api/vote : similar, no voterId; header for key/dupe
+// Uses getHeader for case-insensitive x-header-key/x-nonce support
 fastify.post('/api/vote', async (request, reply) => {
     try {
-        let deviceKey = request.headers['x-header-key'];
-        const nonce = parseInt(request.headers['x-nonce'] || '0');
+        let deviceKey = getHeader(request.headers, 'x-header-key');
+        const nonce = parseInt(getHeader(request.headers, 'x-nonce') || '0');
         if (!deviceKey || isNaN(nonce)) {
             return reply.code(401).send({ error: 'Missing x-header-key or x-nonce header (auth required)' });
         }
