@@ -34,3 +34,22 @@ data/
 node_modules/
 coverage/
 */data/
+
+# Dart tool artifacts
+.dart_tool/
+*/.dart_tool/
+*.dart_tool/
+
+# Build outputs
+*.snapshot
+*.dart.js
+*.js_
+*.js.deps
+*.js.map
+
+# Test snapshots
+pub/bin/test/
+
+# Pub cache
+.pub/
+.pub-cache/
